@@ -111,7 +111,7 @@ async fn read_file(path: &Path) -> Result<Vec<u8>, Error> {
 }
 
 thread_local! {
-    static COLLECTOR: RefCell<Option<Vec<Attachment>>> = RefCell::new(None);
+    static COLLECTOR: RefCell<Option<Vec<Attachment>>> = const { RefCell::new(None) };
 }
 
 fn register(upload: Upload) -> String {

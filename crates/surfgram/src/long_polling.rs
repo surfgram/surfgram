@@ -1,6 +1,7 @@
 use crate::dispatch;
 use crate::runtime::{set_default_transport, BoxFuture, Error};
 use crate::Bot;
+use log::{debug, warn};
 use std::future::IntoFuture;
 use std::time::Duration;
 
@@ -59,6 +60,8 @@ impl Polling {
         let mut offset: i32 = 0;
         let mut shutdown = Box::pin(tokio::signal::ctrl_c());
 
+        debug!("bot started");
+
         loop {
             let mut request = bot.api.get_updates().timeout(poll_timeout).offset(offset);
             if let Some(n) = limit {
@@ -69,19 +72,23 @@ impl Polling {
             }
 
             let result = tokio::select! {
-                _ = &mut shutdown => return Ok(()),
+                _ = &mut shutdown => {
+                    debug!("bot shutting down");
+                    return Ok(());
+                }
                 result = request.into_future() => result,
             };
 
             match result {
                 Ok(updates) => {
                     for update in updates {
+                        debug!("received update {}", update.update_id);
                         offset = offset.max(update.update_id.saturating_add(1));
                         dispatch::dispatch(update, bot.clone());
                     }
                 }
                 Err(error) => {
-                    eprintln!("surfgram: getUpdates failed: {error}");
+                    warn!("getUpdates failed: {error}");
                     tokio::time::sleep(retry_delay(&error)).await;
                 }
             }

@@ -4,7 +4,7 @@ use crate::handler::{handler_args, handler_await, ArgKind, PathMode};
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::{format_ident, quote};
 use syn::spanned::Spanned;
-use syn::{FnArg, GenericArgument, ItemFn, LitStr, PathArguments, Type};
+use syn::{ExprPath, FnArg, GenericArgument, ItemFn, LitStr, PathArguments, Type};
 
 pub(crate) struct Filter<'a> {
     pub(crate) field: &'a str,
@@ -22,6 +22,11 @@ pub(crate) struct Trigger<'a> {
     pub(crate) payloads: &'a [Payload<'a>],
 }
 
+enum TriggerAttr {
+    Pattern(LitStr),
+    Predicate(ExprPath),
+}
+
 pub(crate) fn expand(trigger: &Trigger, attr: TokenStream2, item: TokenStream2) -> TokenStream2 {
     let function: ItemFn = match syn::parse2(item) {
         Ok(f) => f,
@@ -33,30 +38,73 @@ pub(crate) fn expand(trigger: &Trigger, attr: TokenStream2, item: TokenStream2) 
     }
 }
 
-fn compute_priority(pattern: Option<&str>) -> u32 {
-    let Some(p) = pattern else { return 0 };
+fn parse_attr(attr: TokenStream2) -> syn::Result<Option<TriggerAttr>> {
+    if attr.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(lit) = syn::parse2::<LitStr>(attr.clone()) {
+        return Ok(Some(TriggerAttr::Pattern(lit)));
+    }
+    if let Ok(path) = syn::parse2::<ExprPath>(attr.clone()) {
+        return Ok(Some(TriggerAttr::Predicate(path)));
+    }
+    Err(syn::Error::new(
+        attr.span(),
+        "expected a string literal pattern (e.g. `\"hello\"`) or a predicate function path (e.g. `filter_func`)",
+    ))
+}
 
-    if p.contains('{') {
-        let mut lit_len = 0u32;
-        let mut param_count = 0u32;
-        let mut in_param = false;
-        for c in p.chars() {
-            match c {
-                '{' => {
-                    in_param = true;
-                    param_count += 1;
+fn compute_priority(attr: Option<&TriggerAttr>) -> u32 {
+    match attr {
+        None => 0,
+        Some(TriggerAttr::Predicate(_)) => 500,
+        Some(TriggerAttr::Pattern(lit)) => {
+            let p = lit.value();
+            if p.contains('{') {
+                let mut lit_len = 0u32;
+                let mut param_count = 0u32;
+                let mut in_param = false;
+                for c in p.chars() {
+                    match c {
+                        '{' => {
+                            in_param = true;
+                            param_count += 1;
+                        }
+                        '}' => in_param = false,
+                        _ if !in_param => lit_len += 1,
+                        _ => {}
+                    }
                 }
-                '}' => in_param = false,
-                _ if !in_param => lit_len += 1,
-                _ => {}
+                1000 + lit_len * 10 + param_count
+            } else if p.ends_with('*') {
+                100 + (p.len() as u32 - 1)
+            } else {
+                10000 + p.len() as u32
             }
         }
-        1000 + lit_len * 10 + param_count
-    } else if p.ends_with('*') {
-        100 + (p.len() as u32 - 1)
-    } else {
-        10000 + p.len() as u32
     }
+}
+
+fn resolve_predicate_payload<'a>(
+    trigger: &'a Trigger<'a>,
+    payload_for_handler: Option<&'a Payload<'a>>,
+    span: Span,
+) -> syn::Result<&'a Payload<'a>> {
+    if let Some(p) = payload_for_handler {
+        return Ok(p);
+    }
+    if trigger.payloads.len() == 1 {
+        return Ok(&trigger.payloads[0]);
+    }
+    let variants: Vec<&str> = trigger.payloads.iter().map(|p| p.ty).collect();
+    Err(syn::Error::new(
+        span,
+        format!(
+            "cannot infer predicate argument type for `{}`; add one of ({}) to handler arguments",
+            trigger.field,
+            variants.join(", "),
+        ),
+    ))
 }
 
 fn try_expand(
@@ -110,33 +158,26 @@ fn try_expand(
             .and_then(|p| p.filter.as_ref()),
     };
 
-    let pattern: Option<LitStr> = if attr.is_empty() {
-        None
-    } else {
-        Some(syn::parse2(attr).map_err(|e| {
-            syn::Error::new(
-                e.span(),
-                "expected a string literal pattern, e.g. `#[on_message(\"hello\")]`",
-            )
-        })?)
+    let parsed_attr = parse_attr(attr)?;
+    let pattern = match &parsed_attr {
+        Some(TriggerAttr::Pattern(lit)) => Some(lit),
+        _ => None,
     };
 
-    let priority = compute_priority(pattern.as_ref().map(|p| p.value()).as_deref());
+    let priority = compute_priority(parsed_attr.as_ref());
 
     let has_path = args.kinds.iter().any(|k| matches!(k, ArgKind::Path(_)));
-    let has_template = pattern.as_ref().map_or(false, |p| p.value().contains('{'));
+    let has_template = pattern.is_some_and(|p| p.value().contains('{'));
 
     if has_path && !has_template {
         return Err(syn::Error::new(
-            pattern
-                .as_ref()
-                .map_or(function.sig.ident.span(), |p| p.span()),
+            pattern.map_or(function.sig.ident.span(), |p| p.span()),
             "`Path<...>` requires placeholders in the pattern: \
              `#[on_message(\"/ban {user_id}\")]`",
         ));
     }
 
-    let trigger_str: String = match (&pattern, filter) {
+    let trigger_str: String = match (pattern, filter) {
         (Some(_), Some(filter)) => format!("{}.{}", trigger.field, filter.field),
         (Some(p), None) => {
             return Err(syn::Error::new(
@@ -150,7 +191,7 @@ fn try_expand(
         (None, _) => trigger.field.to_string(),
     };
 
-    let pattern_tokens = match &pattern {
+    let pattern_tokens = match pattern {
         Some(p) => quote! { ::core::option::Option::Some(#p) },
         None => quote! { ::core::option::Option::None },
     };
@@ -159,6 +200,52 @@ fn try_expand(
     let dispatch = format_ident!("__surfgram_dispatch_{}", name);
     let field = format_ident!("{}", trigger.field);
     let handler_name_str = name.to_string();
+
+    let predicate_tokens = match &parsed_attr {
+        Some(TriggerAttr::Predicate(pred_path)) => {
+            let target_payload =
+                resolve_predicate_payload(trigger, payload_for_handler, pred_path.span())?;
+
+            let field_type_str = trigger.payload_enum.unwrap_or(target_payload.ty);
+            let field_type = parse_type(field_type_str)?;
+
+            let select_variant = match (target_payload.variant, trigger.payload_enum) {
+                (Some(variant), Some(enum_ty)) => {
+                    let enum_ident = format_ident!("{}", enum_ty);
+                    let variant = format_ident!("{}", variant);
+                    Some(quote! {
+                        let payload = match payload {
+                            ::surfgram::#enum_ident::#variant(inner) => inner,
+                            _ => return false,
+                        };
+                    })
+                }
+                _ => None,
+            };
+
+            let unbox_variant = if target_payload.variant.is_some() {
+                let payload_type = parse_type(target_payload.ty)?;
+                quote! {
+                    let payload: &::surfgram::#payload_type = ::core::convert::AsRef::as_ref(payload);
+                }
+            } else {
+                quote! {}
+            };
+
+            quote! {
+                ::core::option::Option::Some(|update: &::surfgram::Update| -> bool {
+                    let ::core::option::Option::Some(payload) = update.#field.as_ref() else {
+                        return false;
+                    };
+                    let payload: &::surfgram::#field_type = ::core::convert::AsRef::as_ref(payload);
+                    #select_variant
+                    #unbox_variant
+                    #pred_path(payload)
+                })
+            }
+        }
+        _ => quote! { ::core::option::Option::None },
+    };
 
     let extract_payload = if let Some(payload) = payload_for_handler {
         let field_type_str = trigger.payload_enum.unwrap_or(payload.ty);
@@ -304,6 +391,7 @@ fn try_expand(
                 name: ::core::stringify!(#name),
                 trigger: #trigger_str,
                 pattern: #pattern_tokens,
+                predicate: #predicate_tokens,
                 priority: #priority,
                 dispatch: #dispatch,
             }

@@ -13,6 +13,7 @@ pub struct Handler {
     pub name: &'static str,
     pub trigger: &'static str,
     pub pattern: Option<&'static str>,
+    pub predicate: Option<fn(&Update) -> bool>,
     pub priority: u32,
     pub dispatch: fn(&Update, &Bot, &Captures, &Context) -> Option<HandlerFuture>,
 }
@@ -55,6 +56,12 @@ pub(crate) fn dispatch(update: Update, bot: Bot) {
             let Some(captures) = resolve_captures(&cache, handler) else {
                 continue;
             };
+
+            if let Some(pred) = handler.predicate {
+                if !pred(&update) {
+                    continue;
+                }
+            }
 
             if let Some(future) = (handler.dispatch)(&update, &bot, &captures, &ctx) {
                 let entry = best

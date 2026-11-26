@@ -99,7 +99,7 @@ fn path_mode(seg_name: &str, seg: &syn::PathSegment) -> Option<PathMode> {
                 _ => None,
             })?;
             let Type::Path(ip) = inner else { return None };
-            let is_path = ip.path.segments.last().map_or(false, |s| s.ident == "Path");
+            let is_path = ip.path.segments.last().is_some_and(|s| s.ident == "Path");
             if !is_path {
                 return None;
             }

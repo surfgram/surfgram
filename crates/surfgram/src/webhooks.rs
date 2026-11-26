@@ -7,6 +7,7 @@ use axum::{
     routing::post,
     Json, Router,
 };
+use log::debug;
 use std::future::IntoFuture;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -169,6 +170,8 @@ async fn serve(bot: Bot, bind: String, secret_token: Option<String>) -> Result<(
         .await
         .map_err(|e| Error::Transport(format!("failed to bind webhook server: {e}")))?;
 
+    debug!("bot started (webhook on {addr})");
+
     axum::serve(listener, router)
         .with_graceful_shutdown(shutdown_signal())
         .await
@@ -195,10 +198,12 @@ async fn handle_update(
         }
     }
 
+    debug!("received update {}", update.update_id);
     dispatch::dispatch(update, (*state.bot).clone());
     StatusCode::OK
 }
 
 async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
+    debug!("bot shutting down");
 }

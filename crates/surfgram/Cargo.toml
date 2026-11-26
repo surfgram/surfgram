@@ -13,6 +13,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "fs"] }
 axum = "0.8"
+log = "0.4.35"
 
 [build-dependencies]
 surfgram-codegen = { path = "../surfgram-codegen" }
