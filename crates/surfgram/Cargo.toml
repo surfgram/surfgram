@@ -1,20 +1,33 @@
 [package]
 name = "surfgram"
-version = "0.1.0"
-edition = "2021"
-description = "A Telegram Bot API framework"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "A Telegram Bot API framework with strict typing and proc-macro based handlers"
+readme = "../../README.md"
+keywords = ["telegram", "bot", "framework", "api", "async"]
+categories = ["api-bindings", "web-programming"]
 build = "../../build.rs"
 
+[features]
+default = []
+
 [dependencies]
-surfgram-macros = { path = "../surfgram-macros" }
+surfgram-macros = { path = "../surfgram-macros", version = "0.1.0" }
 inventory = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "socks"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "fs"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "fs", "sync", "net"] }
 axum = "0.8"
-log = "0.4.35"
+tracing = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [build-dependencies]
-surfgram-codegen = { path = "../surfgram-codegen" }
-ureq = { version = "2.10", default-features = false, features = ["tls", "proxy-from-env", "socks-proxy"] }
+surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.0" }
+serde_json = "1"
+ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }

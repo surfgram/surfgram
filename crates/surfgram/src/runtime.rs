@@ -7,8 +7,30 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, RwLock};
+use std::time::Duration;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Runtime tuning shared by polling, webhooks and manual dispatch.
+#[derive(Clone, Debug)]
+pub struct RuntimeConfig {
+    /// Maximum number of updates processed concurrently. `None` means unbounded.
+    pub max_concurrent_updates: Option<usize>,
+    /// Maximum number of handler futures running concurrently. `None` means unbounded.
+    pub max_concurrent_handlers: Option<usize>,
+    /// How long graceful shutdown waits for in-flight handlers before aborting them.
+    pub shutdown_timeout: Duration,
+}
+
+impl Default for RuntimeConfig {
+    fn default() -> Self {
+        Self {
+            max_concurrent_updates: Some(64),
+            max_concurrent_handlers: Some(256),
+            shutdown_timeout: Duration::from_secs(10),
+        }
+    }
+}
 
 pub trait Transport: Send + Sync {
     fn send(
@@ -48,10 +70,47 @@ pub trait Transport: Send + Sync {
 #[derive(Debug)]
 pub enum Error {
     NoTransport,
+    /// A non-retryable, local transport/configuration error.
     Transport(String),
+    /// A retryable network error (connection reset, DNS, timeout, ...).
+    Network(String),
+    /// A non-2xx HTTP response whose body could not be decoded as a Bot API error.
+    Http {
+        status: u16,
+        body: String,
+        retry_after: Option<Duration>,
+    },
     Api(ApiError),
     Serialize(serde_json::Error),
     Decode(serde_json::Error),
+}
+
+impl Error {
+    /// Whether retrying the same request may succeed.
+    pub fn is_retryable(&self) -> bool {
+        match self {
+            Error::Network(_) => true,
+            Error::Http { status, .. } => *status == 429 || (500..600).contains(status),
+            Error::Api(error) => {
+                error.retry_after().is_some()
+                    || error.code() == 429
+                    || (500..600).contains(&error.code())
+            }
+            _ => false,
+        }
+    }
+
+    /// A server-provided delay before the next attempt, when available.
+    pub fn retry_after(&self) -> Option<Duration> {
+        match self {
+            Error::Http { retry_after, .. } => *retry_after,
+            Error::Api(error) => error
+                .retry_after()
+                .filter(|seconds| *seconds > 0)
+                .map(|seconds| Duration::from_secs(seconds as u64)),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Error {
@@ -59,6 +118,10 @@ impl fmt::Display for Error {
         match self {
             Error::NoTransport => f.write_str("no transport: create a bot first"),
             Error::Transport(message) => write!(f, "transport error: {message}"),
+            Error::Network(message) => write!(f, "network error: {message}"),
+            Error::Http { status, body, .. } => {
+                write!(f, "unexpected HTTP {status} response: {body}")
+            }
             Error::Api(err) => fmt::Display::fmt(err, f),
             Error::Serialize(error) => write!(f, "failed to serialize the request: {error}"),
             Error::Decode(error) => write!(f, "failed to decode the response: {error}"),

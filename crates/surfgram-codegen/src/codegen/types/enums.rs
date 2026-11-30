@@ -61,4 +61,3 @@ fn gen_variant(e: &IrEnum, v: &IrVariant) -> TokenStream {
         quote! { #doc #rename #id(#ty), }
     }
 }
-

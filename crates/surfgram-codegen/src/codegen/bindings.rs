@@ -56,6 +56,8 @@ impl Generator for BindingsGenerator {
                     pub state: crate::runtime::State,
                     /// Middlewares run before handlers.
                     pub(crate) middlewares: ::std::sync::Arc<::std::vec::Vec<::std::sync::Arc<dyn crate::Middleware>>>,
+                    /// Runtime limits and shutdown behaviour.
+                    pub(crate) config: ::std::sync::Arc<crate::runtime::RuntimeConfig>,
                 }
 
                 impl Bot {
@@ -67,6 +69,7 @@ impl Generator for BindingsGenerator {
                             api: Api::with_transport(transport),
                             state: crate::runtime::State::new(),
                             middlewares: ::std::sync::Arc::new(::std::vec::Vec::new()),
+                            config: ::std::sync::Arc::new(crate::runtime::RuntimeConfig::default()),
                         }
                     }
                 }

@@ -1,3 +1,12 @@
 [workspace]
 resolver = "2"
 members = ["crates/surfgram-codegen", "crates/surfgram", "crates/surfgram-macros"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/surfgram/surfgram"
+documentation = "https://docs.rs/surfgram"
+authors = ["surfgram contributors"]

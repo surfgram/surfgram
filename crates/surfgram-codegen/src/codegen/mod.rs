@@ -1,12 +1,12 @@
 mod bindings;
 mod builders;
+mod errors;
 mod ident;
 mod layout;
 mod macros;
 mod methods;
 mod request;
 mod types;
-mod errors;
 
 use crate::ir::Ir;
 use proc_macro2::TokenStream;
@@ -32,7 +32,6 @@ pub fn api_generators() -> Vec<Box<dyn Generator>> {
         Box::new(errors::ErrorsGenerator),
     ]
 }
-
 
 pub fn macro_generators() -> Vec<Box<dyn Generator>> {
     vec![Box::new(macros::MacrosGenerator)]

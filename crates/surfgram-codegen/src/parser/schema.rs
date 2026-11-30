@@ -208,10 +208,7 @@ fn extract_required(schema: &Value) -> HashSet<String> {
 
     if schema.get("if").is_some() {
         let branch = |key: &str| -> HashSet<String> {
-            schema
-                .get(key)
-                .map(extract_required)
-                .unwrap_or_default()
+            schema.get(key).map(extract_required).unwrap_or_default()
         };
         let then_req = branch("then");
         let else_req = branch("else");

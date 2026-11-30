@@ -104,7 +104,9 @@ fn extract_middleware_args(
     let mut state_counter: usize = 0;
 
     for (arg, kind) in function.sig.inputs.iter().zip(args.kinds.iter()) {
-        let FnArg::Typed(pat) = arg else { unreachable!() };
+        let FnArg::Typed(pat) = arg else {
+            unreachable!()
+        };
         let ty: &Type = &pat.ty;
 
         match kind {
@@ -140,10 +142,10 @@ fn extract_middleware_args(
                     let #var: #ty = match <#ty as ::surfgram::FromState>::from_state(ctx) {
                         ::core::option::Option::Some(v) => v,
                         ::core::option::Option::None => {
-                            ::std::eprintln!(
-                                "surfgram: middleware `{}` requires `{}` in state (use `Bot::state(...)`)",
-                                ::core::stringify!(#impl_name),
-                                ::core::stringify!(#ty),
+                            ::surfgram::__private::tracing::error!(
+                                middleware = ::core::stringify!(#impl_name),
+                                state = ::core::stringify!(#ty),
+                                "middleware requires state (use `Bot::state(...)`)"
                             );
                             return ::surfgram::MiddlewareResult::Block;
                         }

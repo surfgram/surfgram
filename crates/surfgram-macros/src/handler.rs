@@ -25,10 +25,7 @@ pub(crate) struct HandlerArgs {
     pub(crate) kinds: Vec<ArgKind>,
 }
 
-pub(crate) fn handler_args(
-    function: &ItemFn,
-    payload_types: &[&str],
-) -> syn::Result<HandlerArgs> {
+pub(crate) fn handler_args(function: &ItemFn, payload_types: &[&str]) -> syn::Result<HandlerArgs> {
     let mut takes_bot = false;
     let mut payload = None;
     let mut kinds = Vec::new();
@@ -47,7 +44,10 @@ pub(crate) fn handler_args(
             ));
         };
         let Some(seg) = p.path.segments.last() else {
-            return Err(syn::Error::new(pat_arg.ty.span(), "unsupported argument type"));
+            return Err(syn::Error::new(
+                pat_arg.ty.span(),
+                "unsupported argument type",
+            ));
         };
         let name = seg.ident.to_string();
 
@@ -84,7 +84,11 @@ pub(crate) fn handler_args(
         ));
     }
 
-    Ok(HandlerArgs { takes_bot, payload, kinds })
+    Ok(HandlerArgs {
+        takes_bot,
+        payload,
+        kinds,
+    })
 }
 
 fn path_mode(seg_name: &str, seg: &syn::PathSegment) -> Option<PathMode> {
@@ -145,10 +149,10 @@ pub(crate) fn handler_await(
                             if let ::core::result::Result::Err(error) =
                                 #name( #(#call_args),* ).await
                             {
-                                ::std::eprintln!(
-                                    "surfgram: handler `{}` failed: {}",
-                                    #name_str,
-                                    error,
+                                ::surfgram::__private::tracing::error!(
+                                    handler = %#name_str,
+                                    error = %error,
+                                    "handler failed"
                                 );
                             }
                         });

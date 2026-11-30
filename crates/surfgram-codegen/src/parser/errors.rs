@@ -6,7 +6,10 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn parse_errors(root: &Value) -> Result<Vec<IrError>, String> {
-    let Some(schemas) = root.pointer("/components/schemas").and_then(|s| s.as_object()) else {
+    let Some(schemas) = root
+        .pointer("/components/schemas")
+        .and_then(|s| s.as_object())
+    else {
         return Ok(Vec::new());
     };
     let mut out = Vec::new();

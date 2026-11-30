@@ -13,7 +13,11 @@ impl Pass for FindRequestTypes {
             .collect();
 
         let params: Vec<String> = ir.methods.iter().filter_map(|m| m.params.clone()).collect();
-        let results: Vec<String> = ir.methods.iter().flat_map(|m| type_names(&m.result)).collect();
+        let results: Vec<String> = ir
+            .methods
+            .iter()
+            .flat_map(|m| type_names(&m.result))
+            .collect();
 
         let sent = reach(&edges, params.iter().cloned());
         let received = reach(&edges, results.into_iter());
@@ -29,8 +33,16 @@ impl Pass for FindRequestTypes {
 
 fn referenced_types(t: &IrType) -> Vec<String> {
     match t {
-        IrType::Struct(s) => s.fields.iter().flat_map(|f| type_names(&f.rust_type)).collect(),
-        IrType::Enum(e) => e.variants.iter().flat_map(|v| type_names(&v.rust_type)).collect(),
+        IrType::Struct(s) => s
+            .fields
+            .iter()
+            .flat_map(|f| type_names(&f.rust_type))
+            .collect(),
+        IrType::Enum(e) => e
+            .variants
+            .iter()
+            .flat_map(|v| type_names(&v.rust_type))
+            .collect(),
         IrType::Alias(a) => type_names(&a.target),
     }
 }

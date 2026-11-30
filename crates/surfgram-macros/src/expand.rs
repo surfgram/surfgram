@@ -350,10 +350,10 @@ fn try_expand(
                         let #var: #ty = match <#ty as ::surfgram::FromState>::from_state(ctx) {
                             ::core::option::Option::Some(value) => value,
                             ::core::option::Option::None => {
-                                ::std::eprintln!(
-                                    "surfgram: handler `{}` requires `{}` in state (use `Bot::state(...)`)",
-                                    #handler_name_str,
-                                    ::core::stringify!(#ty),
+                                ::surfgram::__private::tracing::error!(
+                                    handler = %#handler_name_str,
+                                    state = ::core::stringify!(#ty),
+                                    "handler requires state (use `Bot::state(...)`)"
                                 );
                                 return ::core::option::Option::None;
                             }

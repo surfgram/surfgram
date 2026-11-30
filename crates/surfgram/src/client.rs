@@ -1,11 +1,19 @@
-use crate::http::HttpTransport;
-use crate::runtime::{default_transport, Error};
-use crate::{Bot, Middleware};
+use crate::dispatch::{DispatchHandle, Dispatcher};
+use crate::http::{HttpConfig, HttpTransport};
+use crate::runtime::{default_transport, Error, RuntimeConfig, Transport};
+use crate::{Api, Bot, Middleware, Update};
 use std::sync::Arc;
+use std::time::Duration;
 
 impl Bot {
     pub fn new(token: impl AsRef<str>) -> Self {
         Self::with_transport(Arc::new(HttpTransport::new(token)))
+    }
+
+    /// Creates a bot with an explicit HTTP configuration.
+    pub fn with_http_config(token: impl AsRef<str>, config: HttpConfig) -> Result<Self, Error> {
+        let transport = HttpTransport::builder(token).config(config).build()?;
+        Ok(Self::with_transport(Arc::new(transport)))
     }
 
     pub fn from_default() -> Option<Self> {
@@ -22,19 +30,92 @@ impl Bot {
         self
     }
 
-    pub fn with_proxy(self, proxy_url: impl AsRef<str>) -> Result<Self, Error> {
-        let http = self
-            .api
-            .transport
-            .as_any()
-            .downcast_ref::<HttpTransport>()
-            .ok_or_else(|| {
-                Error::Transport(
-                    "with_proxy: the bot is not using the built-in HttpTransport".into(),
-                )
-            })?;
+    /// Limits how many updates are processed concurrently.
+    ///
+    /// Polling applies backpressure; webhooks answer `503` so Telegram retries.
+    pub fn max_concurrent_updates(mut self, limit: usize) -> Self {
+        Arc::make_mut(&mut self.config).max_concurrent_updates = Some(limit.max(1));
+        self
+    }
 
-        let transport = HttpTransport::new(http.token()).with_proxy(proxy_url)?;
-        Ok(Self::with_transport(Arc::new(transport)))
+    /// Removes the concurrent-update limit.
+    pub fn unbounded_updates(mut self) -> Self {
+        Arc::make_mut(&mut self.config).max_concurrent_updates = None;
+        self
+    }
+
+    /// Limits how many handler futures run concurrently across all updates.
+    pub fn max_concurrent_handlers(mut self, limit: usize) -> Self {
+        Arc::make_mut(&mut self.config).max_concurrent_handlers = Some(limit.max(1));
+        self
+    }
+
+    /// Removes the concurrent-handler limit.
+    pub fn unbounded_handlers(mut self) -> Self {
+        Arc::make_mut(&mut self.config).max_concurrent_handlers = None;
+        self
+    }
+
+    /// Sets how long graceful shutdown waits for in-flight handlers.
+    pub fn shutdown_timeout(mut self, timeout: Duration) -> Self {
+        Arc::make_mut(&mut self.config).shutdown_timeout = timeout;
+        self
+    }
+
+    pub fn runtime_config(&self) -> &RuntimeConfig {
+        &self.config
+    }
+
+    /// Processes one update with the bot's runtime limits and waits for handlers.
+    ///
+    /// This is useful for tests and for custom webhook servers.
+    pub async fn handle_update(&self, update: Update) -> bool {
+        let dispatcher = Dispatcher::new(&self.config);
+        dispatcher.clone().spawn_update(update, self.clone()).await;
+        dispatcher.shutdown().await
+    }
+
+    /// Processes one update without waiting. Await [`DispatchHandle::join`] to drain.
+    ///
+    /// This is useful for tests and for custom webhook servers.
+    pub async fn dispatch(&self, update: Update) -> DispatchHandle {
+        let dispatcher = Dispatcher::new(&self.config);
+        dispatcher.clone().spawn_update(update, self.clone()).await;
+        DispatchHandle::new(dispatcher)
+    }
+
+    pub fn with_proxy(self, proxy_url: impl AsRef<str>) -> Result<Self, Error> {
+        let transport = {
+            let http = self
+                .api
+                .transport()
+                .as_any()
+                .downcast_ref::<HttpTransport>()
+                .ok_or_else(|| {
+                    Error::Transport(
+                        "with_proxy: the bot is not using the built-in HttpTransport".into(),
+                    )
+                })?;
+
+            HttpTransport::builder(http.token())
+                .api_url(http.api_url())
+                .config(http.config().clone())
+                .proxy(proxy_url.as_ref())
+                .build()?
+        };
+
+        Ok(Self {
+            api: Api::with_transport(Arc::new(transport)),
+            state: self.state,
+            middlewares: self.middlewares,
+            config: self.config,
+        })
+    }
+}
+
+impl Api {
+    /// The transport used for Bot API calls.
+    pub fn transport(&self) -> &Arc<dyn Transport> {
+        &self.transport
     }
 }

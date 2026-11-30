@@ -1,12 +1,13 @@
-use crate::dispatch;
+use crate::dispatch::Dispatcher;
 use crate::runtime::{set_default_transport, BoxFuture, Error};
 use crate::Bot;
-use log::{debug, warn};
-use std::future::IntoFuture;
+use std::future::{Future, IntoFuture};
 use std::time::Duration;
+use tracing::{debug, warn};
 
 const POLL_TIMEOUT: i32 = 30;
 const RETRY_DELAY: Duration = Duration::from_secs(1);
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(30);
 
 impl Bot {
     pub fn start_polling(self) -> Polling {
@@ -15,6 +16,8 @@ impl Bot {
             timeout: None,
             limit: None,
             allowed_updates: None,
+            delete_webhook_on_start: None,
+            shutdown: None,
         }
     }
 }
@@ -24,6 +27,8 @@ pub struct Polling {
     timeout: Option<i32>,
     limit: Option<i32>,
     allowed_updates: Option<Vec<String>>,
+    delete_webhook_on_start: Option<bool>,
+    shutdown: Option<BoxFuture<'static, ()>>,
 }
 
 impl Polling {
@@ -46,23 +51,65 @@ impl Polling {
         self
     }
 
+    /// Calls `deleteWebhook` before starting the polling loop.
+    ///
+    /// Telegram refuses `getUpdates` while a webhook is active, so this is
+    /// useful for deployments that switch from webhooks to polling.
+    pub fn delete_webhook_on_start(mut self, drop_pending_updates: bool) -> Self {
+        self.delete_webhook_on_start = Some(drop_pending_updates);
+        self
+    }
+
+    /// Replaces the default `Ctrl+C` shutdown signal.
+    ///
+    /// The future must complete when the bot should stop. In-flight handlers
+    /// are drained for [`Bot::shutdown_timeout`].
+    pub fn shutdown_on<F>(mut self, future: F) -> Self
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
+        self.shutdown = Some(Box::pin(future));
+        self
+    }
+
     async fn run(self) -> Result<(), Error> {
         let Polling {
             bot,
             timeout,
             limit,
             allowed_updates,
+            delete_webhook_on_start,
+            shutdown,
         } = self;
 
-        set_default_transport(bot.api.transport.clone());
+        set_default_transport(bot.api.transport().clone());
 
+        if let Some(drop_pending_updates) = delete_webhook_on_start {
+            let params = serde_json::json!({ "drop_pending_updates": drop_pending_updates });
+            if let Err(error) = bot.api.transport().send("deleteWebhook", params).await {
+                warn!(error = %error, "failed to delete the webhook before polling");
+            }
+        }
+
+        let dispatcher = Dispatcher::new(&bot.config);
         let poll_timeout = timeout.unwrap_or(POLL_TIMEOUT);
         let mut offset: i32 = 0;
-        let mut shutdown = Box::pin(tokio::signal::ctrl_c());
+        let mut attempt: u32 = 0;
 
-        debug!("bot started");
+        let shutdown = shutdown.unwrap_or_else(|| {
+            Box::pin(async {
+                let _ = tokio::signal::ctrl_c().await;
+            })
+        });
+        let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
+        let shutdown_task = tokio::spawn(async move {
+            shutdown.await;
+            let _ = shutdown_tx.send(true);
+        });
 
-        loop {
+        debug!("bot started (long polling)");
+
+        'poll: loop {
             let mut request = bot.api.get_updates().timeout(poll_timeout).offset(offset);
             if let Some(n) = limit {
                 request = request.limit(n);
@@ -72,26 +119,58 @@ impl Polling {
             }
 
             let result = tokio::select! {
-                _ = &mut shutdown => {
+                _ = wait_for_shutdown(&mut shutdown_rx) => {
                     debug!("bot shutting down");
-                    return Ok(());
+                    break;
                 }
                 result = request.into_future() => result,
             };
 
             match result {
                 Ok(updates) => {
+                    attempt = 0;
                     for update in updates {
-                        debug!("received update {}", update.update_id);
+                        debug!(update_id = update.update_id, "received update");
                         offset = offset.max(update.update_id.saturating_add(1));
-                        dispatch::dispatch(update, bot.clone());
+                        tokio::select! {
+                            _ = wait_for_shutdown(&mut shutdown_rx) => {
+                                debug!("bot shutting down");
+                                break 'poll;
+                            }
+                            _ = dispatcher.spawn_update(update, bot.clone()) => {}
+                        }
                     }
                 }
                 Err(error) => {
-                    warn!("getUpdates failed: {error}");
-                    tokio::time::sleep(retry_delay(&error)).await;
+                    let delay = retry_delay(&error, attempt);
+                    attempt = attempt.saturating_add(1);
+                    warn!(
+                        error = %error,
+                        delay_ms = delay.as_millis() as u64,
+                        "getUpdates failed"
+                    );
+                    tokio::time::sleep(delay).await;
                 }
             }
+        }
+
+        shutdown_task.abort();
+
+        if !dispatcher.shutdown().await {
+            warn!("some handlers were aborted during shutdown");
+        }
+
+        Ok(())
+    }
+}
+
+async fn wait_for_shutdown(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    loop {
+        if *rx.borrow() {
+            return;
+        }
+        if rx.changed().await.is_err() {
+            return;
         }
     }
 }
@@ -105,12 +184,18 @@ impl IntoFuture for Polling {
     }
 }
 
-fn retry_delay(error: &Error) -> Duration {
-    match error {
-        Error::Api(api) => match api.retry_after() {
-            Some(seconds) if seconds > 0 => Duration::from_secs(seconds as u64),
-            _ => RETRY_DELAY,
-        },
-        _ => RETRY_DELAY,
+fn retry_delay(error: &Error, attempt: u32) -> Duration {
+    if let Some(delay) = error.retry_after() {
+        return delay;
     }
+
+    let backoff = RETRY_DELAY
+        .saturating_mul(2u32.saturating_pow(attempt))
+        .min(MAX_RETRY_DELAY);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or_default();
+    let factor = 0.75 + (nanos % 250) as f64 / 1000.0;
+    backoff.mul_f64(factor)
 }

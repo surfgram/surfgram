@@ -11,7 +11,8 @@ impl Generator for MacrosGenerator {
             return Vec::new();
         }
 
-        let mut all_payload_fields: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
+        let mut all_payload_fields: std::collections::HashMap<&str, &str> =
+            std::collections::HashMap::new();
         for t in &ir.triggers {
             for p in &t.payloads {
                 all_payload_fields.insert(p.ty.as_str(), t.field.as_str());
@@ -19,7 +20,9 @@ impl Generator for MacrosGenerator {
         }
         let mut payload_fields: Vec<(&str, &str)> = all_payload_fields.into_iter().collect();
         payload_fields.sort_by_key(|(ty, _)| *ty);
-        let payloads_tokens = payload_fields.iter().map(|(ty, field)| quote! { (#ty, #field) });
+        let payloads_tokens = payload_fields
+            .iter()
+            .map(|(ty, field)| quote! { (#ty, #field) });
 
         let fields_tokens = quote! {
             pub const PAYLOAD_FIELDS: &[(&str, &str)] = &[ #(#payloads_tokens),* ];

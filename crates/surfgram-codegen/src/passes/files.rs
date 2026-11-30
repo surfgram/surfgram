@@ -57,7 +57,10 @@ fn is_file_union(e: &IrEnum, binary: &HashSet<&str>) -> bool {
     if !matches!(e.tag, IrEnumTag::Untagged) || e.variants.len() != 2 {
         return false;
     }
-    let has_binary = e.variants.iter().any(|v| binary.contains(v.rust_type.as_str()));
+    let has_binary = e
+        .variants
+        .iter()
+        .any(|v| binary.contains(v.rust_type.as_str()));
     let has_string = e.variants.iter().any(|v| v.rust_type == "String");
     has_binary && has_string
 }

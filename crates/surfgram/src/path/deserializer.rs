@@ -1,6 +1,6 @@
 use serde::de::{
-    value::Error as ValueError, DeserializeOwned, DeserializeSeed, Deserializer,
-    Error as DeError, MapAccess, SeqAccess, Visitor,
+    value::Error as ValueError, DeserializeOwned, DeserializeSeed, Deserializer, Error as DeError,
+    MapAccess, SeqAccess, Visitor,
 };
 
 pub(crate) fn deserialize_captures<T: DeserializeOwned>(
@@ -55,10 +55,7 @@ impl<'de, 'a> Deserializer<'de> for CapturesDeserializer<'a> {
         self.deserialize_any(visitor)
     }
 
-    fn deserialize_map<V: Visitor<'de>>(
-        self,
-        visitor: V,
-    ) -> Result<V::Value, Self::Error> {
+    fn deserialize_map<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
         self.deserialize_any(visitor)
     }
 
@@ -84,7 +81,8 @@ impl<'de, 'a> MapAccess<'de> for CapturesMapAccess<'a> {
             return Ok(None);
         };
         self.current = Some(value.as_str());
-        seed.deserialize(StrNumberDeserializer(key.as_str())).map(Some)
+        seed.deserialize(StrNumberDeserializer(key.as_str()))
+            .map(Some)
     }
 
     fn next_value_seed<V: DeserializeSeed<'de>>(
@@ -113,7 +111,8 @@ impl<'de, 'a> SeqAccess<'de> for CapturesSeqAccess<'a> {
         let Some((_, value)) = self.iter.next() else {
             return Ok(None);
         };
-        seed.deserialize(StrNumberDeserializer(value.as_str())).map(Some)
+        seed.deserialize(StrNumberDeserializer(value.as_str()))
+            .map(Some)
     }
 }
 

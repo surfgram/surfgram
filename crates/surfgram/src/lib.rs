@@ -1,7 +1,9 @@
-//! Surfgram: an elegant Telegram Bot framework
+//! Surfgram: an elegant Telegram Bot framework.
+//!
+//! # Quick start
 //!
 //! ```no_run
-//! use surfgram::{Bot, Message, Path};
+//! use surfgram::{Bot, Message};
 //!
 //! #[surfgram::on_message("/start")]
 //! async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {
@@ -10,40 +12,56 @@
 //! }
 //!
 //! #[surfgram::bot]
-//! async fn main() {
-//!     Bot::new("TOKEN").start_polling().await;
+//! async fn main() -> Result<(), surfgram::Error> {
+//!     Bot::new("TOKEN")
+//!         .max_concurrent_updates(64)
+//!         .max_concurrent_handlers(256)
+//!         .shutdown_timeout(std::time::Duration::from_secs(10))
+//!         .start_polling()
+//!         .await?;
+//!     Ok(())
 //! }
 //! ```
+//!
+//! # Production notes
+//!
+//! - Both polling and webhooks drain in-flight handlers on shutdown.
+//! - HTTP requests have configurable timeouts, retries and exponential backoff.
+//! - Webhooks verify `X-Telegram-Bot-Api-Secret-Token` in constant time and
+//!   answer `503` when the configured update limit is reached.
+//! - Use [`testing::MockTransport`] to drive handlers without the network.
 
 mod client;
 mod dispatch;
 mod download;
 mod http;
+mod long_polling;
 mod middleware;
 mod path;
-mod upload;
 pub mod runtime;
+pub mod testing;
+mod upload;
 mod webhooks;
-mod long_polling;
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
 pub use bot::{Api, Bot};
-pub use long_polling::Polling;
-pub use webhooks::{Webhook, WebhookServer};
-pub use dispatch::{Handler, HandlerFuture};
+pub use dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};
 pub use download::{Download, HasFile};
 pub use errors::*;
-pub use http::HttpTransport;
+pub use http::{HttpConfig, HttpTransport, HttpTransportBuilder};
+pub use long_polling::Polling;
 pub use middleware::{Middleware, MiddlewareFuture, MiddlewareResult};
 pub use path::{Captures, Path, PathRejection};
-pub use upload::{Attachment, Upload};
-pub use runtime::{BoxFuture, Context, Error, FromState, State, Transport};
+pub use runtime::{BoxFuture, Context, Error, FromState, RuntimeConfig, State, Transport};
 pub use surfgram_macros::*;
 pub use types::*;
+pub use upload::{Attachment, Upload};
+pub use webhooks::{Webhook, WebhookServer};
 
 #[doc(hidden)]
 pub mod __private {
     pub use inventory;
     pub use tokio;
+    pub use tracing;
 }
