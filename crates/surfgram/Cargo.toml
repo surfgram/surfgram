@@ -11,7 +11,6 @@ description = "A Telegram Bot API framework with strict typing and proc-macro ba
 readme = "../../README.md"
 keywords = ["telegram", "bot", "framework", "api", "async"]
 categories = ["api-bindings", "web-programming"]
-build = "../../build.rs"
 
 [features]
 default = []

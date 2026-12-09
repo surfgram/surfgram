@@ -10,7 +10,7 @@ authors.workspace = true
 description = "Procedural macros for the surfgram Telegram bot framework"
 keywords = ["telegram", "bot", "macros", "proc-macro"]
 categories = ["api-bindings", "web-programming"]
-build = "../../build.rs"
+build = "build.rs"
 
 [lib]
 proc-macro = true

@@ -11,14 +11,14 @@ const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
 fn main() {
     if let Err(error) = run() {
-        eprintln!("surfgram-codegen: {error}");
+        eprintln!("surfgram-build: {error}");
         std::process::exit(1);
     }
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
-    let schema = schema_path();
     let out_dir = PathBuf::from(env::var("OUT_DIR")?);
+    let schema = schema_path();
 
     sync(API_URL, &schema)?;
 
@@ -29,7 +29,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     match env::var("CARGO_PKG_NAME")?.as_str() {
         "surfgram" => surfgram_codegen::generate_api(&schema, &out_dir)?,
         "surfgram-macros" => surfgram_codegen::generate_macros(&schema, &out_dir)?,
-        package => return Err(format!("unexpected package {package:?}").into()),
+        other => return Err(format!("unexpected package {other:?}").into()),
     }
 
     Ok(())
@@ -100,8 +100,6 @@ fn fetch_schema(url: &str) -> Result<String, Box<dyn Error>> {
         .call()?
         .into_string()?;
 
-    // Never replace a good schema with an HTML error page, proxy login page or
-    // truncated response.
     serde_json::from_str::<serde_json::Value>(&body)
         .map_err(|e| format!("downloaded Bot API schema is not valid JSON: {e}"))?;
 
@@ -124,17 +122,12 @@ fn is_unchanged(path: &Path, body: &[u8]) -> io::Result<bool> {
 }
 
 fn write_atomic(path: &Path, body: &[u8]) -> io::Result<()> {
-    // A unique temporary file avoids clashing with concurrent builds sharing the
-    // same schema directory. The rename is atomic on the same filesystem.
     let tmp = path.with_extension(format!("json.tmp.{}", std::process::id()));
 
     fs::write(&tmp, body)?;
     match fs::rename(&tmp, path) {
         Ok(()) => Ok(()),
         Err(error) => {
-            // On Windows the destination may already exist, and on some
-            // platforms it may be locked by another build. A direct write is a
-            // safe fallback for a JSON cache file.
             let fallback = fs::write(path, body);
             let _ = fs::remove_file(&tmp);
             fallback.map_err(|_| error)
