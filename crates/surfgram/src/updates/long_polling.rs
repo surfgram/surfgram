@@ -1,5 +1,5 @@
-use crate::dispatch::Dispatcher;
 use crate::runtime::{set_default_transport, BoxFuture, Error};
+use crate::updates::dispatch::Dispatcher;
 use crate::Bot;
 use std::future::{Future, IntoFuture};
 use std::time::Duration;

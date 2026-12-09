@@ -32,32 +32,28 @@
 //! - Use [`testing::MockTransport`] to drive handlers without the network.
 
 mod client;
-mod dispatch;
-mod download;
-mod http;
-mod long_polling;
-mod middleware;
+mod media;
 mod path;
 pub mod runtime;
 pub mod testing;
-mod upload;
-mod webhooks;
+mod transport;
+mod updates;
 
 include!(concat!(env!("OUT_DIR"), "/api.rs"));
 
 pub use bot::{Api, Bot};
-pub use dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};
-pub use download::{Download, HasFile};
 pub use errors::*;
-pub use http::{HttpConfig, HttpTransport, HttpTransportBuilder};
-pub use long_polling::Polling;
-pub use middleware::{Middleware, MiddlewareFuture, MiddlewareResult};
+pub use media::download::{Download, HasFile};
+pub use media::upload::{Attachment, Upload};
 pub use path::{Captures, Path, PathRejection};
 pub use runtime::{BoxFuture, Context, Error, FromState, RuntimeConfig, State, Transport};
 pub use surfgram_macros::*;
+pub use transport::http::{HttpConfig, HttpTransport, HttpTransportBuilder};
 pub use types::*;
-pub use upload::{Attachment, Upload};
-pub use webhooks::{Webhook, WebhookServer};
+pub use updates::dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};
+pub use updates::long_polling::Polling;
+pub use updates::middleware::{Middleware, MiddlewareFuture, MiddlewareResult};
+pub use updates::webhooks::{Webhook, WebhookServer};
 
 #[doc(hidden)]
 pub mod __private {

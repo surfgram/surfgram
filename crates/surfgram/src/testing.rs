@@ -1,7 +1,7 @@
 //! Test utilities for driving a [`Bot`](crate::Bot) without the Telegram network.
 
+use crate::media::upload::Attachment;
 use crate::runtime::{BoxFuture, Error, Transport};
-use crate::upload::Attachment;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};

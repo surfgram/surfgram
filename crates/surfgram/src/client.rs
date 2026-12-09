@@ -1,6 +1,6 @@
-use crate::dispatch::{DispatchHandle, Dispatcher};
-use crate::http::{HttpConfig, HttpTransport};
 use crate::runtime::{default_transport, Error, RuntimeConfig, Transport};
+use crate::transport::http::{HttpConfig, HttpTransport};
+use crate::updates::dispatch::{DispatchHandle, Dispatcher};
 use crate::{Api, Bot, Middleware, Update};
 use std::sync::Arc;
 use std::time::Duration;

@@ -36,7 +36,7 @@ pub fn gen_binary(s: &IrStruct) -> TokenStream {
     let doc = doc_attr(&s.description);
     quote! {
         #doc
-        pub type #name = crate::upload::Upload;
+        pub type #name = crate::Upload;
     }
 }
 

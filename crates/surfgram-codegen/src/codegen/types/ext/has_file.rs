@@ -27,7 +27,7 @@ impl TypeExtension for HasFile {
             });
 
         Some(quote! {
-            impl crate::download::HasFile for #name {
+            impl crate::HasFile for #name {
                 fn file_id(&self) -> &str {
                     &self.file_id
                 }

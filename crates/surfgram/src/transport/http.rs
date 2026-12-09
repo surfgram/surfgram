@@ -1,6 +1,6 @@
 use crate::errors::ApiError;
+use crate::media::upload::Attachment;
 use crate::runtime::{BoxFuture, Error, Transport};
-use crate::upload::Attachment;
 use reqwest::header::RETRY_AFTER;
 use reqwest::multipart::{Form, Part};
 use reqwest::{Client, Proxy, RequestBuilder, Response};

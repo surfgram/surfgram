@@ -1,6 +1,6 @@
-use crate::middleware::MiddlewareResult;
 use crate::path::{match_template, Captures, PathCache};
 use crate::runtime::{Context, RuntimeConfig};
+use crate::updates::middleware::MiddlewareResult;
 use crate::{Bot, Update};
 use futures_util::FutureExt;
 use std::any::Any;

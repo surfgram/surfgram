@@ -1,6 +1,6 @@
 use crate::errors::ApiError;
+use crate::media::upload::{collecting, Attachment};
 use crate::methods::ApiMethod;
-use crate::upload::{collecting, Attachment};
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fmt;
