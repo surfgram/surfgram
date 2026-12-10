@@ -1,0 +1,141 @@
+﻿mod mock;
+
+pub use mock::{Call, MockTransport};
+
+use crate::methods::ApiMethod;
+use crate::runtime::{set_default_transport, Transport};
+use crate::types::Update;
+use crate::Bot;
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use std::sync::Arc;
+
+/// Test bot with queued API responses and recorded calls.
+///
+/// This is the main entry point for unit-testing handlers without Telegram.
+#[derive(Clone)]
+pub struct MockBot {
+    bot: Bot,
+    transport: MockTransport,
+}
+
+impl MockBot {
+    /// Creates a bot backed by a fresh mock transport.
+    pub fn new() -> Self {
+        let transport = MockTransport::new();
+        Self::from_transport(transport)
+    }
+
+    /// Creates a bot backed by an existing mock transport.
+    ///
+    /// This is an edge-case escape hatch; most tests should use [`MockBot::new`].
+    pub fn from_transport(transport: MockTransport) -> Self {
+        let t: Arc<dyn Transport> = Arc::new(transport.clone());
+        set_default_transport(t.clone());
+        Self {
+            bot: Bot::with_transport(t),
+            transport,
+        }
+    }
+
+    /// Wraps an already configured [`Bot`] and a mock transport.
+    ///
+    /// The bot must have been created with the same transport; this constructor
+    /// does not replace it.
+    pub fn with_bot(bot: Bot, transport: MockTransport) -> Self {
+        let t: Arc<dyn Transport> = Arc::new(transport.clone());
+        set_default_transport(t);
+        Self { bot, transport }
+    }
+
+    /// Access the underlying bot (to add state, middleware, runtime config).
+    pub fn bot(&mut self) -> &mut Bot {
+        &mut self.bot
+    }
+
+    /// Returns a configured bot by value.
+    pub fn into_bot(self) -> Bot {
+        self.bot
+    }
+
+    /// Low-level transport escape hatch for edge cases.
+    pub fn transport(&self) -> &MockTransport {
+        &self.transport
+    }
+
+    /// Queue a typed API response for the next call to `M` (low-level typed escape hatch).
+    pub fn answer<M>(&self, response: M::Response) -> &Self
+    where
+        M: ApiMethod,
+        M::Response: Serialize,
+    {
+        self.transport.answer::<M>(response);
+        self
+    }
+
+    /// Alias for [`answer`](Self::answer).
+    pub fn on<M>(&self, response: M::Response) -> &Self
+    where
+        M: ApiMethod,
+        M::Response: Serialize,
+    {
+        self.answer::<M>(response)
+    }
+
+    /// Dispatches an update and waits for handlers to finish.
+    pub async fn dispatch(&self, update: impl Into<Update>) -> bool {
+        set_default_transport(Arc::new(self.transport.clone()) as Arc<dyn Transport>);
+        self.bot.dispatch(update.into()).await.join().await
+    }
+
+    /// Alias for [`dispatch`](Self::dispatch).
+    pub async fn handle(&self, update: impl Into<Update>) -> bool {
+        self.dispatch(update).await
+    }
+
+    /// All recorded calls.
+    pub fn calls(&self) -> Vec<Call> {
+        self.transport.calls()
+    }
+
+    /// Returns the last recorded call for method `M`, decoded as typed params (escape hatch).
+    pub fn last<M>(&self) -> Option<M>
+    where
+        M: ApiMethod + DeserializeOwned,
+    {
+        self.transport.last::<M>()
+    }
+
+    /// Returns the last recorded call for method `M`, panicking if missing/invalid (escape hatch).
+    pub fn expect<M>(&self) -> M
+    where
+        M: ApiMethod + DeserializeOwned,
+    {
+        self.transport.expect::<M>()
+    }
+}
+
+include!(concat!(env!("OUT_DIR"), "/api/testing_api_on.rs"));
+include!(concat!(env!("OUT_DIR"), "/api/testing_api_inspect.rs"));
+include!(concat!(env!("OUT_DIR"), "/api/testing_fixtures.rs"));
+
+impl Default for MockBot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Backward-compatible alias for earlier draft name.
+pub type TestBot = MockBot;
+
+/// Builds a value using `Default` and then applies a closure.
+pub fn build<T: Default>(f: impl FnOnce(&mut T)) -> T {
+    let mut value = T::default();
+    f(&mut value);
+    value
+}
+
+/// Shortcut: deserialize a typed API response/value from JSON for mocks.
+pub fn json<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> T {
+    serde_json::from_value(value).expect("testing::json: invalid value")
+}

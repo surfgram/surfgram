@@ -1,4 +1,4 @@
-use crate::codegen::GeneratedFile;
+﻿use crate::codegen::GeneratedFile;
 use std::fs;
 use std::path::Path;
 
@@ -49,6 +49,7 @@ pub fn write_api_root(out_dir: &Path, api_dir: &Path) -> Result<(), String> {
             "#[allow({LINTS})]\n#[path = {path:?}]\npub mod {module};\n"
         ));
     }
+
     let target = out_dir.join("api.rs");
     fs::write(&target, text).map_err(|e| format!("failed to write {}: {e}", target.display()))
 }

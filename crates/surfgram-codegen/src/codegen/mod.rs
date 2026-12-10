@@ -1,4 +1,4 @@
-mod bindings;
+﻿mod bindings;
 mod builders;
 mod errors;
 mod ident;
@@ -6,6 +6,8 @@ mod layout;
 mod macros;
 mod methods;
 mod request;
+mod testing;
+mod testing_fixtures;
 mod types;
 
 use crate::ir::Ir;
@@ -30,6 +32,8 @@ pub fn api_generators() -> Vec<Box<dyn Generator>> {
         Box::new(builders::BuildersGenerator),
         Box::new(bindings::BindingsGenerator),
         Box::new(errors::ErrorsGenerator),
+        Box::new(testing::TestingGenerator),
+        Box::new(testing_fixtures::TestingFixturesGenerator),
     ]
 }
 
