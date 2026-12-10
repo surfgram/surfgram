@@ -5,10 +5,15 @@ pub use mock::{Call, MockTransport};
 use crate::methods::ApiMethod;
 use crate::runtime::{set_default_transport, Transport};
 use crate::types::Update;
-use crate::Bot;
+use crate::{Bot, Middleware};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
+
+fn test_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
 
 /// Test bot with queued API responses and recorded calls.
 ///
@@ -48,6 +53,18 @@ impl MockBot {
         Self { bot, transport }
     }
 
+    /// Adds middleware (same as [`Bot::middleware`]).
+    pub fn middleware(mut self, mw: impl Middleware + 'static) -> Self {
+        self.bot = self.bot.middleware(mw);
+        self
+    }
+
+    /// Inserts typed state (same as [`Bot::state`]).
+    pub fn state<T: Send + Sync + 'static>(mut self, value: T) -> Self {
+        self.bot = self.bot.state(value);
+        self
+    }
+
     /// Access the underlying bot (to add state, middleware, runtime config).
     pub fn bot(&mut self) -> &mut Bot {
         &mut self.bot
@@ -84,6 +101,7 @@ impl MockBot {
 
     /// Dispatches an update and waits for handlers to finish.
     pub async fn dispatch(&self, update: impl Into<Update>) -> bool {
+        let _guard = test_lock().lock().unwrap_or_else(|e| e.into_inner());
         set_default_transport(Arc::new(self.transport.clone()) as Arc<dyn Transport>);
         self.bot.dispatch(update.into()).await.join().await
     }

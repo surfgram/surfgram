@@ -1,6 +1,6 @@
 ﻿use super::ident::{make_ident, make_ident_with_rename, parse_type};
-use super::{layout, GeneratedFile, Generator};
-use crate::ir::{Ir, IrEnum, IrField, IrStruct, IrType};
+use super::{GeneratedFile, Generator};
+use crate::ir::{Ir, IrEnum, IrField, IrType};
 use crate::naming::to_snake_case;
 use proc_macro2::TokenStream;
 use quote::quote;
