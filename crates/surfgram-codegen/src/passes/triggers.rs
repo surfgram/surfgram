@@ -2,8 +2,11 @@ use super::Pass;
 use crate::ir::*;
 use std::collections::HashMap;
 
+/// Text fields a handler pattern can be matched against, by priority.
 const FILTER_FIELDS: &[&str] = &["text", "data", "query", "invoice_payload", "question"];
 
+/// Derives the handler triggers from `Update`: every optional field that holds
+/// a struct (or an untagged enum of structs) is an update kind.
 pub struct DeriveTriggers;
 
 impl Pass for DeriveTriggers {
@@ -25,12 +28,13 @@ impl Pass for DeriveTriggers {
             else {
                 continue;
             };
-            let name = unbox(inner);
+            let (name, boxed) = unbox(inner);
             let Some((payload_enum, payloads)) = payloads_of(name, &types) else {
                 continue;
             };
             triggers.push(IrTrigger {
                 field: f.name.clone(),
+                boxed,
                 payload_enum,
                 payloads,
             });
@@ -41,10 +45,11 @@ impl Pass for DeriveTriggers {
     }
 }
 
-fn unbox(s: &str) -> &str {
-    s.strip_prefix("Box<")
-        .and_then(|s| s.strip_suffix('>'))
-        .unwrap_or(s)
+fn unbox(s: &str) -> (&str, bool) {
+    match s.strip_prefix("Box<").and_then(|s| s.strip_suffix('>')) {
+        Some(inner) => (inner, true),
+        None => (s, false),
+    }
 }
 
 fn payloads_of(
@@ -57,21 +62,25 @@ fn payloads_of(
             vec![IrPayload {
                 ty: s.name.clone(),
                 variant: None,
+                variant_boxed: false,
                 filter: find_filter(s),
             }],
         )),
         IrType::Enum(e) if matches!(e.tag, IrEnumTag::Untagged) => {
+            // The enum itself (no pattern possible), then one entry per struct variant.
             let mut payloads = vec![IrPayload {
                 ty: e.name.clone(),
                 variant: None,
+                variant_boxed: false,
                 filter: None,
             }];
             for v in &e.variants {
-                let inner = unbox(&v.rust_type);
+                let (inner, boxed) = unbox(&v.rust_type);
                 if let Some(IrType::Struct(s)) = types.get(inner) {
                     payloads.push(IrPayload {
                         ty: s.name.clone(),
                         variant: Some(v.name.clone()),
+                        variant_boxed: boxed,
                         filter: find_filter(s),
                     });
                 }
@@ -91,9 +100,11 @@ fn find_filter(s: &IrStruct) -> Option<IrFilter> {
         match f.rust_type.as_str() {
             "String" => Some(IrFilter {
                 field: f.name.clone(),
+                optional: false,
             }),
             "Option<String>" => Some(IrFilter {
                 field: f.name.clone(),
+                optional: true,
             }),
             _ => None,
         }

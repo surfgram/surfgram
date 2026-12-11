@@ -231,7 +231,7 @@ impl Dispatcher {
         };
         let cache = PathCache::build(&value);
 
-        let mut ctx = Context::new(bot.state.clone());
+        let mut ctx = Context::for_dispatch(update.clone(), bot.clone(), bot.state.clone());
 
         for mw in bot.middlewares.iter() {
             match mw.process(&update, &bot, &ctx).await {
@@ -239,10 +239,19 @@ impl Dispatcher {
                 MiddlewareResult::Block => return,
                 MiddlewareResult::Inject(val) => {
                     let type_id = (*val).type_id();
-                    ctx.extensions.insert(type_id, val);
+                    ctx.injected.insert(type_id, val);
                 }
             }
         }
+
+        let ctx = Arc::new(ctx);
+
+        // Plugin middleware runs before any handler, then matcher-registered
+        // handlers compete by priority (see `crate::plugin`).
+        for plugin in crate::plugin::installed(ctx.extensions()) {
+            plugin.before_update(&ctx).await;
+        }
+        dispatch_plugin_handlers(self, ctx.clone()).await;
 
         let mut best: BestHandlers = HashMap::new();
 
@@ -322,6 +331,42 @@ impl DispatchHandle {
     /// Waits with a custom timeout instead of the bot's configured shutdown timeout.
     pub async fn join_with_timeout(self, timeout: Duration) -> bool {
         self.dispatcher.tasks.shutdown(timeout).await
+    }
+}
+
+/// Runs matcher-registered plugin handlers; only those of the highest priority run.
+async fn dispatch_plugin_handlers(dispatcher: &Arc<Dispatcher>, ctx: Arc<Context>) {
+    let mut matched: Vec<(u8, &'static str, HandlerFuture)> = Vec::new();
+    for handler in crate::plugin::handlers() {
+        if let Some(future) = (handler.matcher)(ctx.clone()).await {
+            matched.push((handler.priority, handler.name, future));
+        }
+    }
+
+    let Some(top) = matched.iter().map(|(priority, _, _)| *priority).max() else {
+        return;
+    };
+
+    let handler_slots = dispatcher.handler_slots.clone();
+    for (priority, name, future) in matched {
+        if priority != top {
+            continue;
+        }
+        let permit = match &handler_slots {
+            Some(slots) => match slots.clone().acquire_owned().await {
+                Ok(permit) => Some(permit),
+                Err(_) => continue,
+            },
+            None => None,
+        };
+        let span = tracing::info_span!("handler", name);
+        dispatcher.tasks.spawn(
+            async move {
+                let _permit = permit;
+                future.await;
+            }
+            .instrument(span),
+        );
     }
 }
 

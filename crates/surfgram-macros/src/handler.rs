@@ -91,7 +91,7 @@ pub(crate) fn handler_args(function: &ItemFn, payload_types: &[&str]) -> syn::Re
     })
 }
 
-fn path_mode(seg_name: &str, seg: &syn::PathSegment) -> Option<PathMode> {
+pub(crate) fn path_mode(seg_name: &str, seg: &syn::PathSegment) -> Option<PathMode> {
     match seg_name {
         "Path" => Some(PathMode::Required),
         "Option" | "Result" => {

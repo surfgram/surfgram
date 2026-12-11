@@ -1,4 +1,4 @@
-﻿use surfgram::{Bot, Message};
+use surfgram::{Bot, Message};
 
 #[derive(Clone)]
 struct Prefix(String);

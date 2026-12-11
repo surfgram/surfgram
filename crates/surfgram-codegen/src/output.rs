@@ -1,4 +1,4 @@
-﻿use crate::codegen::GeneratedFile;
+use crate::codegen::GeneratedFile;
 use std::fs;
 use std::path::Path;
 

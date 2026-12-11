@@ -22,18 +22,11 @@
 //!     Ok(())
 //! }
 //! ```
-//!
-//! # Production notes
-//!
-//! - Both polling and webhooks drain in-flight handlers on shutdown.
-//! - HTTP requests have configurable timeouts, retries and exponential backoff.
-//! - Webhooks verify `X-Telegram-Bot-Api-Secret-Token` in constant time and
-//!   answer `503` when the configured update limit is reached.
-//! - Use [`testing::MockTransport`] to drive handlers without the network.
 
 mod client;
 mod media;
 mod path;
+pub mod plugin;
 pub mod runtime;
 pub mod testing;
 mod transport;
@@ -46,8 +39,10 @@ pub use errors::*;
 pub use media::download::{Download, HasFile};
 pub use media::upload::{Attachment, Upload};
 pub use path::{Captures, Path, PathRejection};
+pub use plugin::{Extensions, FromContext, Plugin};
 pub use runtime::{BoxFuture, Context, Error, FromState, RuntimeConfig, State, Transport};
 pub use surfgram_macros::*;
+pub use surfgram_plugins_macros::*;
 pub use transport::http::{HttpConfig, HttpTransport, HttpTransportBuilder};
 pub use types::*;
 pub use updates::dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};
@@ -57,6 +52,7 @@ pub use updates::webhooks::{Webhook, WebhookServer};
 
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::plugin::matches_pattern;
     pub use inventory;
     pub use tokio;
     pub use tracing;

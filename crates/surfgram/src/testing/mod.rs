@@ -1,4 +1,4 @@
-﻿mod mock;
+mod mock;
 
 pub use mock::{Call, MockTransport};
 

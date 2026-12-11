@@ -29,6 +29,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     match env::var("CARGO_PKG_NAME")?.as_str() {
         "surfgram" => surfgram_codegen::generate_api(&schema, &out_dir)?,
         "surfgram-macros" => surfgram_codegen::generate_macros(&schema, &out_dir)?,
+        "surfgram-macro-kit" => surfgram_codegen::generate_triggers(&schema, &out_dir)?,
         other => return Err(format!("unexpected package {other:?}").into()),
     }
 

@@ -167,15 +167,50 @@ impl State {
 
 pub struct Context {
     pub state: State,
-    pub extensions: HashMap<TypeId, Box<dyn Any + Send + Sync>>,
+    /// Values injected for this update only (middleware `MiddlewareResult::Inject`, ...),
+    /// keyed by type. Checked before [`State`] when resolving handler arguments.
+    pub injected: HashMap<TypeId, Box<dyn Any + Send + Sync>>,
+    /// The update currently being handled.
+    pub update: crate::Update,
+    /// The bot handling the update.
+    pub bot: Option<crate::Bot>,
 }
 
 impl Context {
     pub fn new(state: State) -> Self {
         Self {
             state,
-            extensions: HashMap::new(),
+            injected: HashMap::new(),
+            update: crate::Update::default(),
+            bot: None,
         }
+    }
+
+    /// Context for one update dispatched by `bot`.
+    pub fn for_dispatch(update: crate::Update, bot: crate::Bot, state: State) -> Self {
+        Self {
+            state,
+            injected: HashMap::new(),
+            update,
+            bot: Some(bot),
+        }
+    }
+
+    /// The update currently being handled.
+    pub fn update(&self) -> &crate::Update {
+        &self.update
+    }
+
+    /// The bot handling the update.
+    pub fn bot(&self) -> &crate::Bot {
+        self.bot
+            .as_ref()
+            .expect("this Context has no bot (created with Context::new?)")
+    }
+
+    /// Services registered by plugins on the bot.
+    pub fn extensions(&self) -> &crate::plugin::Extensions {
+        self.bot().extensions()
     }
 }
 
@@ -185,7 +220,7 @@ pub trait FromState: Sized {
 
 impl<T: Clone + Send + Sync + 'static> FromState for T {
     fn from_state(ctx: &Context) -> Option<Self> {
-        if let Some(val) = ctx.extensions.get(&TypeId::of::<T>()) {
+        if let Some(val) = ctx.injected.get(&TypeId::of::<T>()) {
             if let Some(v) = val.downcast_ref::<T>() {
                 return Some(v.clone());
             }

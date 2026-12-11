@@ -58,6 +58,8 @@ impl Generator for BindingsGenerator {
                     pub(crate) middlewares: ::std::sync::Arc<::std::vec::Vec<::std::sync::Arc<dyn crate::Middleware>>>,
                     /// Runtime limits and shutdown behaviour.
                     pub(crate) config: ::std::sync::Arc<crate::runtime::RuntimeConfig>,
+                    /// Services registered by plugins ([`crate::Plugin`]).
+                    pub(crate) extensions: ::std::sync::Arc<crate::plugin::Extensions>,
                 }
 
                 impl Bot {
@@ -70,6 +72,7 @@ impl Generator for BindingsGenerator {
                             state: crate::runtime::State::new(),
                             middlewares: ::std::sync::Arc::new(::std::vec::Vec::new()),
                             config: ::std::sync::Arc::new(crate::runtime::RuntimeConfig::default()),
+                            extensions: ::std::sync::Arc::new(crate::plugin::Extensions::default()),
                         }
                     }
                 }

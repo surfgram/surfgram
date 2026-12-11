@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/surfgram-codegen", "crates/surfgram", "crates/surfgram-macros"]
+members = [
+    "crates/surfgram-codegen",
+    "crates/surfgram",
+    "crates/surfgram-macros",
+    "crates/surfgram-macro-kit",
+    "crates/surfgram-plugins",
+    "crates/surfgram-plugins-macros",
+]
 
 [workspace.package]
 version = "0.1.0"

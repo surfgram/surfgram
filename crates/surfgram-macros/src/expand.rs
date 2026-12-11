@@ -1,6 +1,6 @@
 //! Shared expansion logic for the generated `#[on_<update>]` attribute macros.
 
-use crate::handler::{handler_args, handler_await, ArgKind, PathMode};
+use crate::handler::{handler_args, handler_await, path_mode, ArgKind, PathMode};
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::{format_ident, quote};
 use syn::spanned::Spanned;
@@ -120,6 +120,21 @@ fn try_expand(
     }
 
     let payload_types: Vec<&str> = trigger.payloads.iter().map(|p| p.ty).collect();
+
+    // Generic extractors (e.g. `Flow<T>`) are resolved asynchronously via
+    // `surfgram::FromContext` by macro-kit. Handlers that only use classic args
+    // (payload/Bot/Path/FromState) stay on the built-in fast path.
+    match handler_route(function, &payload_types) {
+        HandlerRoute::Classic => {}
+        HandlerRoute::Plugin => return expand_ctx(trigger, attr, function),
+        HandlerRoute::Mixed(span) => {
+            return Err(syn::Error::new(
+                span,
+                "handler mixes plugin extractors (like `Flow<T>`) with `Path<...>`/state args;                  use plugin extractors with payload/Bot args, or keep classic args together",
+            ));
+        }
+    }
+
     let args = handler_args(function, &payload_types)?;
 
     let payload_for_handler = match args.payload.as_deref() {
@@ -397,6 +412,99 @@ fn try_expand(
             }
         }
     })
+}
+
+enum HandlerRoute {
+    Classic,
+    Plugin,
+    Mixed(Span),
+}
+
+fn handler_route(function: &ItemFn, payload_types: &[&str]) -> HandlerRoute {
+    let mut has_plugin = false;
+    let mut has_classic_only = false;
+    let mut mixed_span = None;
+
+    for arg in &function.sig.inputs {
+        let FnArg::Typed(pat) = arg else {
+            continue;
+        };
+        let ty = &*pat.ty;
+        let Some(name) = type_name(ty) else {
+            continue;
+        };
+        let path_like = is_path_like(&name, ty);
+        let is_payload = payload_types.contains(&name.as_str());
+        let is_bot = name == "Bot";
+        let plugin = is_plugin_extractor(ty);
+
+        if path_like || (!is_payload && !is_bot && !plugin) {
+            has_classic_only = true;
+            mixed_span.get_or_insert_with(|| ty.span());
+        }
+        if plugin {
+            has_plugin = true;
+            mixed_span.get_or_insert_with(|| ty.span());
+        }
+    }
+
+    match (has_plugin, has_classic_only) {
+        (true, true) => {
+            HandlerRoute::Mixed(mixed_span.unwrap_or_else(|| function.sig.ident.span()))
+        }
+        (true, false) => HandlerRoute::Plugin,
+        (false, _) => HandlerRoute::Classic,
+    }
+}
+
+fn type_name(ty: &Type) -> Option<String> {
+    let Type::Path(p) = ty else { return None };
+    p.path.segments.last().map(|s| s.ident.to_string())
+}
+
+fn is_path_like(name: &str, ty: &Type) -> bool {
+    let Type::Path(p) = ty else { return false };
+    let Some(seg) = p.path.segments.last() else {
+        return false;
+    };
+    path_mode(name, seg).is_some() || name == "Path"
+}
+
+/// Generic extractors like `Flow<T>` are resolved via [`surfgram::FromContext`]
+/// by macro-kit. Plain/non-generic unknown types stay on the classic path where
+/// they resolve as [`surfgram::FromState`].
+fn is_plugin_extractor(ty: &Type) -> bool {
+    let Type::Path(p) = ty else {
+        return false;
+    };
+    let Some(seg) = p.path.segments.last() else {
+        return false;
+    };
+    if matches!(
+        seg.ident.to_string().as_str(),
+        "Bot" | "Path" | "Option" | "Result"
+    ) {
+        return false;
+    }
+    matches!(seg.arguments, PathArguments::AngleBracketed(_))
+}
+
+fn expand_ctx(
+    trigger: &Trigger,
+    attr: TokenStream2,
+    function: &ItemFn,
+) -> syn::Result<TokenStream2> {
+    let kit_trigger = surfgram_macro_kit::trigger(trigger.field).ok_or_else(|| {
+        syn::Error::new(
+            function.sig.ident.span(),
+            format!("no trigger `{}` in surfgram-macro-kit", trigger.field),
+        )
+    })?;
+
+    let mut handler =
+        surfgram_macro_kit::HandlerBuilder::for_trigger(kit_trigger, quote! { #function })?;
+    handler.pattern(attr)?;
+    Ok(handler.build())
 }
 
 fn path_inner_type(ty: &Type) -> syn::Result<Type> {

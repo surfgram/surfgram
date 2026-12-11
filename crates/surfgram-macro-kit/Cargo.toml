@@ -1,0 +1,16 @@
+[package]
+name = "surfgram-macro-kit"
+version = "0.1.0"
+edition = "2021"
+build = "../../build.rs"
+description = "Building blocks for attribute macros that handle Bot API updates"
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
+
+[build-dependencies]
+surfgram-codegen = { path = "../surfgram-codegen" }
+serde_json = "1"
+ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }

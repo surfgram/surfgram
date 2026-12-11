@@ -1,0 +1,12 @@
+[package]
+name = "surfgram-plugins"
+version = "0.1.0"
+edition = "2021"
+description = "Bundled plugins for surfgram"
+
+[dependencies]
+surfgram = { path = "../surfgram" }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

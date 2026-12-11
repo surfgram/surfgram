@@ -1,4 +1,4 @@
-﻿mod bindings;
+mod bindings;
 mod builders;
 mod errors;
 mod ident;
@@ -8,6 +8,7 @@ mod methods;
 mod request;
 mod testing;
 mod testing_fixtures;
+mod triggers;
 mod types;
 
 use crate::ir::Ir;
@@ -35,6 +36,10 @@ pub fn api_generators() -> Vec<Box<dyn Generator>> {
         Box::new(testing::TestingGenerator),
         Box::new(testing_fixtures::TestingFixturesGenerator),
     ]
+}
+
+pub fn table_generators() -> Vec<Box<dyn Generator>> {
+    vec![Box::new(triggers::TriggerTableGenerator)]
 }
 
 pub fn macro_generators() -> Vec<Box<dyn Generator>> {

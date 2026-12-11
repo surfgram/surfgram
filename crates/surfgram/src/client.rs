@@ -109,6 +109,7 @@ impl Bot {
             state: self.state,
             middlewares: self.middlewares,
             config: self.config,
+            extensions: self.extensions,
         })
     }
 }

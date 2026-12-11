@@ -1,4 +1,4 @@
-﻿use super::request;
+use super::request;
 use super::GeneratedFile;
 use super::Generator;
 use crate::ir::{Ir, IrStruct};

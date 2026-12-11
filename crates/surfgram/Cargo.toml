@@ -11,12 +11,14 @@ description = "A Telegram Bot API framework with strict typing and proc-macro ba
 readme = "../../README.md"
 keywords = ["telegram", "bot", "framework", "api", "async"]
 categories = ["api-bindings", "web-programming"]
+build = "../../build.rs"
 
 [features]
 default = []
 
 [dependencies]
 surfgram-macros = { path = "../surfgram-macros", version = "0.1.0" }
+surfgram-plugins-macros = { path = "../surfgram-plugins-macros", version = "0.1.0" }
 inventory = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "socks"] }
 serde = { version = "1", features = ["derive"] }

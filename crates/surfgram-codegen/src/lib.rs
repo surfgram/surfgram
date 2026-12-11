@@ -29,3 +29,9 @@ pub fn generate_macros(schema: &Path, out_dir: &Path) -> Result<(), String> {
     let files = codegen::generate(&ir, codegen::macro_generators());
     output::write_files(&out_dir.join("macros"), &files)
 }
+
+pub fn generate_triggers(schema: &Path, out_dir: &Path) -> Result<(), String> {
+    let ir = load(schema)?;
+    let files = codegen::generate(&ir, codegen::table_generators());
+    output::write_files(&out_dir.join("kit"), &files)
+}
