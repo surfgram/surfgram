@@ -23,10 +23,12 @@
 //! }
 //! ```
 
+mod bridge;
 mod client;
 mod media;
 mod path;
 pub mod plugin;
+pub mod prelude;
 pub mod runtime;
 pub mod testing;
 mod transport;
@@ -49,6 +51,9 @@ pub use updates::dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, 
 pub use updates::long_polling::Polling;
 pub use updates::middleware::{Middleware, MiddlewareFuture, MiddlewareResult};
 pub use updates::webhooks::{Webhook, WebhookServer};
+
+/// Formatting helpers: fluent HTML, MarkdownV2 and message entities.
+pub use surfgram_utils as utils;
 
 #[doc(hidden)]
 pub mod __private {

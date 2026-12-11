@@ -100,6 +100,9 @@ impl MockBot {
     }
 
     /// Dispatches an update and waits for handlers to finish.
+    // The lock deliberately spans the dispatch: it serialises tests that share
+    // the process-wide default transport.
+    #[allow(clippy::await_holding_lock)]
     pub async fn dispatch(&self, update: impl Into<Update>) -> bool {
         let _guard = test_lock().lock().unwrap_or_else(|e| e.into_inner());
         set_default_transport(Arc::new(self.transport.clone()) as Arc<dyn Transport>);

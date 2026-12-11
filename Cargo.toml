@@ -7,6 +7,7 @@ members = [
     "crates/surfgram-macro-kit",
     "crates/surfgram-plugins",
     "crates/surfgram-plugins-macros",
+    "crates/surfgram-utils",
 ]
 
 [workspace.package]

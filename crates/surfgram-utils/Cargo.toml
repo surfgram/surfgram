@@ -1,0 +1,12 @@
+[package]
+name = "surfgram-utils"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Formatting helpers for surfgram: fluent HTML, MarkdownV2 and message entities"
+keywords = ["telegram", "bot", "formatting", "html", "markdown"]
+categories = ["text-processing"]

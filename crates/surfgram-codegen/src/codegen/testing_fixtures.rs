@@ -45,7 +45,7 @@ fn gen_for_type(ty: &IrType, ir: &Ir) -> Option<TokenStream> {
     let is_fixed = |f: &IrField| single_values.iter().any(|e| e.name == f.rust_type);
     let is_arg = |f: &IrField| f.is_required_arg() && !is_fixed(f);
 
-    let has_args = s.fields.iter().any(|f| is_arg(f));
+    let has_args = s.fields.iter().any(&is_arg);
     let is_defaultable = ir.defaultable.contains(&s.name);
     if !has_args && !is_defaultable {
         return None;
@@ -98,6 +98,7 @@ fn gen_for_type(ty: &IrType, ir: &Ir) -> Option<TokenStream> {
 
     Some(quote! {
         #[doc = #ctor_doc]
+        #[allow(clippy::too_many_arguments)]
         pub fn #ctor_name(#(#ctor_args),*) -> #wrapper_name {
             #wrapper_name {
                 value: #type_name { #(#inits)* }

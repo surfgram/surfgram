@@ -5,6 +5,7 @@ mod ident;
 mod layout;
 mod macros;
 mod methods;
+mod prelude;
 mod request;
 mod testing;
 mod testing_fixtures;
@@ -35,6 +36,7 @@ pub fn api_generators() -> Vec<Box<dyn Generator>> {
         Box::new(errors::ErrorsGenerator),
         Box::new(testing::TestingGenerator),
         Box::new(testing_fixtures::TestingFixturesGenerator),
+        Box::new(prelude::PreludeExportsGenerator),
     ]
 }
 

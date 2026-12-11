@@ -1,4 +1,4 @@
-use surfgram::{Bot, Message};
+﻿use surfgram::{Bot, Message};
 
 #[surfgram::on_message("/start")]
 async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {
