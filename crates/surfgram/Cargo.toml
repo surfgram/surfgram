@@ -13,7 +13,7 @@ keywords = ["telegram", "bot", "framework", "api", "async"]
 categories = ["api-bindings", "web-programming"]
 
 [features]
-default = ["formatting"]
+default = []
 formatting = ["surfgram-core/formatting"]
 fsm = ["dep:surfgram-fsm"]
 middleware = ["dep:surfgram-middleware"]

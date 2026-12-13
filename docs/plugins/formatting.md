@@ -4,7 +4,7 @@ Helpers for HTML/MarkdownV2/entities.
 
 ```toml
 [dependencies]
-surfgram = "0.1" # formatting is enabled by default
+surfgram = { version = "0.1", features = ["formatting"] }
 ```
 
 ```rust

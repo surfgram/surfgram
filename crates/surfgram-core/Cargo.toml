@@ -14,7 +14,7 @@ categories = ["api-bindings", "web-programming"]
 build = "../../build.rs"
 
 [features]
-default = ["formatting"]
+default = []
 formatting = ["dep:surfgram-formatting"]
 
 [dependencies]
