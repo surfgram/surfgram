@@ -1,5 +1,5 @@
 [package]
-name = "surfgram-macros"
+name = "surfgram-derive"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 documentation.workspace = true
 authors.workspace = true
-description = "Procedural macros for the surfgram Telegram bot framework"
+description = "Core procedural macros for the surfgram Telegram bot framework"
 keywords = ["telegram", "bot", "macros", "proc-macro"]
 categories = ["api-bindings", "web-programming"]
 build = "../../build.rs"

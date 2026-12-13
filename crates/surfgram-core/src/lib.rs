@@ -47,7 +47,7 @@ pub use media::upload::{Attachment, Upload};
 pub use path::{Captures, Path, PathRejection};
 pub use plugin::{CompileTimePlugin, Extensions, FromContext, Plugin, PluginFlow};
 pub use runtime::{BoxFuture, Context, Error, FromState, RuntimeConfig, State, Transport};
-pub use surfgram_macros::*;
+pub use surfgram_derive::*;
 pub use transport::http::{HttpConfig, HttpTransport, HttpTransportBuilder};
 pub use types::*;
 pub use updates::dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};

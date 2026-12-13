@@ -4,7 +4,7 @@ members = [
     "crates/surfgram-codegen",
     "crates/surfgram-core",
     "crates/surfgram",
-    "crates/surfgram-macros",
+    "crates/surfgram-derive",
     "crates/surfgram-macro-kit",
     "crates/surfgram-formatting",
     "crates/surfgram-fsm",

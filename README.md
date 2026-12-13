@@ -1,29 +1,30 @@
-# Surfgram
+# surfgram
 
-## Overview
+Minimal typed Telegram Bot API framework for Rust.
 
-Surfgram is SDK for Telegram Bot API with:
-
-- Strict typing
-- Proc-macro based API
-- Fluent interface
-
-### Write your first bot
+## Example
 
 ```rust
 use surfgram::{Bot, Message};
 
 #[surfgram::on_message("/start")]
-async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {
+async fn start(message: Message) -> Result<(), surfgram::Error> {
     message.send_message("Hello world!").await?;
     Ok(())
 }
 
 #[surfgram::bot]
 async fn main() -> Result<(), surfgram::Error> {
-    Bot::new("TOKEN")
-        .start_polling()
-        .await?;
+    let token = std::env::var("BOT_TOKEN").expect("BOT_TOKEN is not set");
+    Bot::new(token).start_polling().await?;
     Ok(())
 }
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
