@@ -69,7 +69,7 @@ pub use encode::{Encoder, ValueEncoder};
 pub use error::CallbackError;
 
 pub use signed::{HmacSha256, SignedCallbackData, Signer};
-pub use surfgram_derives::CallbackData;
+pub use surfgram_callback_codec_derive::CallbackData;
 
 /// A type that can be encoded into Telegram's `callback_data`.
 ///

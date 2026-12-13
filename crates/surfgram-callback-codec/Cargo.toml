@@ -12,5 +12,5 @@ keywords = ["telegram", "bot", "callback", "codec", "serialization"]
 categories = ["api-bindings", "encoding"]
 
 [dependencies]
-surfgram-derives = { path = "../surfgram-derives", version = "0.1.0" }
+surfgram-callback-codec-derive = { path = "../surfgram-callback-codec-derive", version = "0.1.0" }
 base64 = "0.22"

@@ -35,7 +35,7 @@
 //! async fn authenticate(message: Message) -> Option<User> { /* ... */ }
 //! ```
 //!
-//! The macro is re-exported from `surfgram-derives` so a single
+//! The macro is re-exported from `surfgram-middleware-derive` so a single
 //! `use surfgram_middleware::middleware` is enough.
 
 extern crate self as surfgram_middleware;
@@ -161,4 +161,4 @@ inventory::submit! {
     surfgram::CompileTimePlugin::new("middleware", install_default_middleware)
 }
 
-pub use surfgram_derives::middleware;
+pub use surfgram_middleware_derive::middleware;

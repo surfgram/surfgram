@@ -1,0 +1,22 @@
+[package]
+name = "surfgram-middleware-derive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Attribute macro for surfgram-middleware"
+keywords = ["telegram", "bot", "macros", "middleware"]
+categories = ["api-bindings", "web-programming"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+surfgram-macro-kit = { path = "../surfgram-macro-kit", version = "0.1.0" }
+proc-macro-crate = "3"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }

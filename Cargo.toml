@@ -6,11 +6,13 @@ members = [
     "crates/surfgram",
     "crates/surfgram-macros",
     "crates/surfgram-macro-kit",
-    "crates/surfgram-derives",
     "crates/surfgram-formatting",
     "crates/surfgram-fsm",
+    "crates/surfgram-fsm-derive",
     "crates/surfgram-callback-codec",
+    "crates/surfgram-callback-codec-derive",
     "crates/surfgram-middleware",
+    "crates/surfgram-middleware-derive",
     "crates/surfgram-testing",
 ]
 

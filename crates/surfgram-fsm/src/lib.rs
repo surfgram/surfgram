@@ -25,7 +25,7 @@
 //! that, configure the plugin while the bot is built:
 //! `Bot::new(token).plugin(FsmPlugin::new().scope(Scope::ChatUser))`.
 //!
-//! The derive macros live in `surfgram-derives` and are re-exported here so a
+//! The derive macros live in `surfgram-fsm-derive` and are re-exported here so a
 //! single `use surfgram_fsm::*` is enough.
 
 extern crate self as surfgram_fsm;
@@ -34,7 +34,7 @@ extern crate surfgram_core as surfgram;
 mod fsm;
 
 pub use fsm::{Flow, Fsm, FsmPlugin, FsmStorage, Key, MemoryStorage, Scope};
-pub use surfgram_derives::{on_state, Fsm};
+pub use surfgram_fsm_derive::{on_state, Fsm};
 
 // Registers the default FSM configuration when the crate is linked.
 // A user-provided `FsmPlugin` installed later replaces these defaults.
