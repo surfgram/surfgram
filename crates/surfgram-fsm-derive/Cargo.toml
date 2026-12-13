@@ -20,3 +20,7 @@ proc-macro-crate = "3"
 proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["full"] }
+
+[dev-dependencies]
+surfgram-fsm = { path = "../surfgram-fsm" }
+surfgram-core = { path = "../surfgram-core" }
