@@ -2,7 +2,7 @@
 //! extracts the captured text into the handler's `Path` argument. The inner
 //! type is deserialized from the captures.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example extractors`.
+//! Run with `BOT_TOKEN=<token> cargo run -p extractors`.
 
 use surfgram::{Bot, Message, Path, PathRejection};
 

@@ -1,7 +1,7 @@
 //! Finite-state machines: a `/start` command opens a registration flow for
 //! the user; `on_state` handlers run for the current state.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example fsm --features fsm`.
+//! Run with `BOT_TOKEN=<token> cargo run -p fsm`.
 //! (The `fsm` feature is required.)
 
 use surfgram::fsm::{Flow, Fsm};

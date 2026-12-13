@@ -1,6 +1,6 @@
 ﻿//! Minimal bot: one command, one polling loop.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example hello`.
+//! Run with `BOT_TOKEN=<token> cargo run -p hello`.
 
 use surfgram::{Bot, Message};
 

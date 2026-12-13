@@ -2,7 +2,7 @@
 //! handlers of every update. `Some(value)` injects the value into the
 //! handlers; `None` blocks the update.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example middleware --features middleware`.
+//! Run with `BOT_TOKEN=<token> cargo run -p middleware`.
 //! (The `middleware` feature is required.)
 
 use surfgram::middleware::middleware;

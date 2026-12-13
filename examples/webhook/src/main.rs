@@ -3,8 +3,8 @@
 //! `Bot::serve_webhook` is the self-hosted alternative; this example uses
 //! `start_webhook` (Telegram pushes updates to `WEBHOOK_URL`).
 //!
-//! Run with `BOT_TOKEN=<token> WEBHOOK_SECRET=<secret> WEBHOOK_URL=<url>`
-//! cargo run -p surfgram --example webhook`.
+//! Run with `BOT_TOKEN=<token> WEBHOOK_SECRET=<secret> WEBHOOK_URL=<url> \
+//! cargo run -p webhook`.
 
 use surfgram::{Bot, Message};
 

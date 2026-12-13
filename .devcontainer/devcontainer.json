@@ -1,0 +1,19 @@
+{
+  "name": "surfgram",
+  "image": "mcr.microsoft.com/devcontainers/rust:1",
+  "postCreateCommand": "cargo --version && rustc --version && echo 'Ready. Run: BOT_TOKEN=... cargo run -p hello'",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "rust-analyzer.check.command": "clippy"
+      },
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  },
+  "remoteEnv": {
+    "BOT_TOKEN": "${localEnv:BOT_TOKEN}"
+  }
+}

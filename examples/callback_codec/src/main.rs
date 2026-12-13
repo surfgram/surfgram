@@ -1,7 +1,7 @@
 //! Typed `callback_data`: the derive generates the prefix, version, compact
 //! positional encoding and the 64-byte check. Signing is optional.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example callback_codec --features callback-codec`.
+//! Run with `BOT_TOKEN=<token> cargo run -p callback_codec`.
 //! (The `callback-codec` feature is required.)
 
 use surfgram::callback_codec::{HmacSha256, SignedCallbackData};

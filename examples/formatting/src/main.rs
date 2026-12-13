@@ -1,6 +1,6 @@
 //! Rich formatting: HTML, MarkdownV2 and message entities.
 //!
-//! Run with `BOT_TOKEN=<token> cargo run -p surfgram --example formatting`.
+//! Run with `BOT_TOKEN=<token> cargo run -p formatting`.
 //! (The `formatting` feature is the default.)
 
 use surfgram::formatting::prelude::*;

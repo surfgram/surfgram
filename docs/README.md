@@ -11,4 +11,4 @@
   - [Writing a plugin](plugins/custom.md)
 - [Testing](testing.md)
 
-Examples: `crates/surfgram/examples/`.
+Examples: `examples/` (one crate per example).

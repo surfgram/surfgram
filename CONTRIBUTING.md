@@ -18,5 +18,5 @@ cargo test --workspace --all-features
 - Wire the feature in `crates/surfgram/Cargo.toml` (optional dep + feature + re-export).
 - If the plugin should auto-install, register it via `CompileTimePlugin` + `inventory`.
 - Add docs: `docs/plugins/<name>.md` and link it from `docs/README.md`.
-- Add an example in `crates/surfgram/examples/` with `required-features`.
+- Add an example crate in `examples/<name>/` (add it to workspace members).
 - Add tests (`tests/` next to `src/`).

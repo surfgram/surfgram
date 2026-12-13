@@ -1,7 +1,7 @@
 //! MockBot demo: queue a typed response, dispatch an update, and inspect
 //! the recorded calls.
 //!
-//! Run with `cargo run -p surfgram --example testing --features testing`.
+//! Run with `cargo run -p testing`.
 
 use surfgram::testing::{chat, message, update, user, MockBot};
 use surfgram::ChatType;

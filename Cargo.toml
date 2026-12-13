@@ -14,6 +14,17 @@ members = [
     "crates/surfgram-middleware",
     "crates/surfgram-middleware-derive",
     "crates/surfgram-testing",
+    "examples/hello",
+    "examples/updates",
+    "examples/extractors",
+    "examples/polling",
+    "examples/webhook",
+    "examples/files",
+    "examples/formatting",
+    "examples/fsm",
+    "examples/middleware",
+    "examples/callback_codec",
+    "examples/testing",
 ]
 
 [workspace.package]
