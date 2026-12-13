@@ -1,4 +1,6 @@
-use surfgram_formatting::escape::{html, html_attr, markdown_v2, markdown_v2_code, markdown_v2_url};
+use surfgram_formatting::escape::{
+    html, html_attr, markdown_v2, markdown_v2_code, markdown_v2_url,
+};
 
 #[test]
 fn escapes_html_text() {

@@ -8,10 +8,7 @@ async fn echo(message: Message, Path((word,)): Path<(String,)>) -> Result<(), su
 }
 
 #[surfgram::on_message("/sum {a} {b}")]
-async fn sum(
-    message: Message,
-    Path((a, b)): Path<(i64, i64)>,
-) -> Result<(), surfgram::Error> {
+async fn sum(message: Message, Path((a, b)): Path<(i64, i64)>) -> Result<(), surfgram::Error> {
     message.send_message((a + b).to_string()).await?;
     Ok(())
 }

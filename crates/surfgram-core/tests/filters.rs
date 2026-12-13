@@ -2,10 +2,7 @@ use surfgram::testing::{chat, message, update, MockBot};
 use surfgram::{ChatType, Message};
 
 fn has_hello(message: &Message) -> bool {
-    message
-        .text
-        .as_deref()
-        .is_some_and(|t| t.contains("hello"))
+    message.text.as_deref().is_some_and(|t| t.contains("hello"))
 }
 
 #[surfgram::on_message(has_hello)]

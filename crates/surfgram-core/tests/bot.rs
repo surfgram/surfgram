@@ -1,5 +1,5 @@
-use surfgram::Bot;
 use std::time::Duration;
+use surfgram::Bot;
 
 #[test]
 fn bot_runtime_config_builders() {
