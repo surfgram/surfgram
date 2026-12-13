@@ -61,7 +61,7 @@ fn gen_trigger(t: &IrTrigger) -> TokenStream {
          - the update payload: {takes}\n\
          - `surfgram::Bot`\n\
          - `Path<T>`, `Option<Path<T>>`, `Result<Path<T>, _>`\n\
-         - any type from `Bot::state` or injected middleware",
+         - any type from `Bot::state` or plugin-injected values",
         field = t.field,
         takes = takes.join(", "),
     );

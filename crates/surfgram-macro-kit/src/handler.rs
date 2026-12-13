@@ -224,11 +224,7 @@ impl HandlerBuilder {
             let var = &e.var;
             let ty = &e.ty;
             quote! {
-                let ::core::option::Option::Some(#var) =
-                    <#ty as ::surfgram::FromContext>::from_context(&ctx).await
-                else {
-                    return ::core::option::Option::None;
-                };
+                let #var = <#ty as ::surfgram::FromContext>::from_context(&ctx).await?;
             }
         });
         let vars: Vec<&Ident> = extractors.iter().map(|e| &e.var).collect();
@@ -251,9 +247,7 @@ impl HandlerBuilder {
                 ctx: ::std::sync::Arc<::surfgram::Context>,
             ) -> ::surfgram::BoxFuture<'static, ::core::option::Option<::surfgram::HandlerFuture>> {
                 ::std::boxed::Box::pin(async move {
-                    let ::core::option::Option::Some(payload) = ctx.update().#field.as_ref() else {
-                        return ::core::option::Option::None;
-                    };
+                    let payload = ctx.update().#field.as_ref()?;
                     #unbox_field
                     #select_variant
                     #pattern_check

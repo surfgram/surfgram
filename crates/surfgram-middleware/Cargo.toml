@@ -1,0 +1,23 @@
+[package]
+name = "surfgram-middleware"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Compile-time middleware plugin for surfgram: inject typed values into handlers and block updates"
+keywords = ["telegram", "bot", "middleware", "plugin"]
+categories = ["api-bindings", "web-programming"]
+
+[dependencies]
+surfgram-core = { path = "../surfgram-core", version = "0.1.0", default-features = false }
+surfgram-derives = { path = "../surfgram-derives", version = "0.1.0" }
+inventory = "0.3"
+
+[dev-dependencies]
+surfgram = { path = "../surfgram", version = "0.1.0", features = ["middleware", "testing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+

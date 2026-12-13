@@ -20,7 +20,7 @@ impl Generator for TestingFixturesGenerator {
 
         vec![GeneratedFile {
             path: PathBuf::from("testing_fixtures.rs"),
-            preamble: "#[allow(unused_imports)]\nuse crate::types::*;\n".to_string(),
+            preamble: "#[allow(unused_imports)]\nuse surfgram::types::*;\n".to_string(),
             tokens: quote! {
                 #(#items)*
             },

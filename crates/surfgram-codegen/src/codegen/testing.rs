@@ -25,18 +25,18 @@ impl Generator for TestingGenerator {
         vec![
             GeneratedFile {
                 path: PathBuf::from("testing_api_on.rs"),
-                preamble: "#[allow(unused_imports)]\nuse crate::types::*;\n".to_string(),
+                preamble: "#[allow(unused_imports)]\nuse surfgram::types::*;\n".to_string(),
                 tokens: quote! {
-                    impl crate::testing::MockBot {
+                    impl crate::MockBot {
                         #(#on_methods)*
                     }
                 },
             },
             GeneratedFile {
                 path: PathBuf::from("testing_api_inspect.rs"),
-                preamble: "#[allow(unused_imports)]\nuse crate::types::*;\n".to_string(),
+                preamble: "#[allow(unused_imports)]\nuse surfgram::types::*;\n".to_string(),
                 tokens: quote! {
-                    impl crate::testing::MockBot {
+                    impl crate::MockBot {
                         #(#inspect_methods)*
                     }
                 },

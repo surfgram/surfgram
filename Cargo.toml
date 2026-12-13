@@ -2,12 +2,16 @@
 resolver = "2"
 members = [
     "crates/surfgram-codegen",
+    "crates/surfgram-core",
     "crates/surfgram",
     "crates/surfgram-macros",
     "crates/surfgram-macro-kit",
-    "crates/surfgram-plugins",
-    "crates/surfgram-plugins-macros",
-    "crates/surfgram-utils",
+    "crates/surfgram-derives",
+    "crates/surfgram-formatting",
+    "crates/surfgram-fsm",
+    "crates/surfgram-callback-codec",
+    "crates/surfgram-middleware",
+    "crates/surfgram-testing",
 ]
 
 [workspace.package]

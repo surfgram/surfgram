@@ -24,6 +24,12 @@ pub fn generate_api(schema: &Path, out_dir: &Path) -> Result<(), String> {
     output::write_api_root(out_dir, &api_dir)
 }
 
+pub fn generate_testing(schema: &Path, out_dir: &Path) -> Result<(), String> {
+    let ir = load(schema)?;
+    let files = codegen::generate(&ir, codegen::testing_generators());
+    output::write_files(&out_dir.join("testing"), &files)
+}
+
 pub fn generate_macros(schema: &Path, out_dir: &Path) -> Result<(), String> {
     let ir = load(schema)?;
     let files = codegen::generate(&ir, codegen::macro_generators());

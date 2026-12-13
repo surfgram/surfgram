@@ -1,0 +1,16 @@
+[package]
+name = "surfgram-callback-codec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Typed, compact callback_data codec for Telegram bots: automatic prefixes, versions and the 64-byte limit"
+keywords = ["telegram", "bot", "callback", "codec", "serialization"]
+categories = ["api-bindings", "encoding"]
+
+[dependencies]
+surfgram-derives = { path = "../surfgram-derives", version = "0.1.0" }
+base64 = "0.22"

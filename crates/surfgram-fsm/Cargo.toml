@@ -1,0 +1,25 @@
+[package]
+name = "surfgram-fsm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Finite-state machines for surfgram: per-user/chat flows, derive macros and storage"
+keywords = ["telegram", "bot", "fsm", "state-machine"]
+categories = ["api-bindings", "web-programming"]
+
+[dependencies]
+surfgram-core = { path = "../surfgram-core", version = "0.1.0", default-features = false }
+surfgram-derives = { path = "../surfgram-derives", version = "0.1.0" }
+inventory = "0.3"
+serde_json = "1"
+
+[dev-dependencies]
+surfgram = { path = "../surfgram", version = "0.1.0", features = ["fsm", "testing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+
+

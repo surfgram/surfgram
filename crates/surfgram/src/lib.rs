@@ -22,43 +22,52 @@
 //!     Ok(())
 //! }
 //! ```
+//!
+//! # Plugins as features
+//!
+//! The runtime lives in [`surfgram-core`](https://docs.rs/surfgram-core); this
+//! crate re-exports it and wires the plugin crates behind Cargo features:
+//!
+//! ```toml
+//! [dependencies]
+//! surfgram = { version = "0.1", features = ["fsm", "middleware", "testing"] }
+//! ```
+//!
+//! Enabling a feature links its plugin, and a linked plugin installs itself on
+//! every new [`Bot`]. There is no `Bot::plugin` call to forget; passing the
+//! plugin explicitly only overrides the defaults.
+//!
+//! | Feature | Crate | Re-export |
+//! | --- | --- | --- |
+//! | `formatting` (default) | `surfgram-formatting` | `formatting` |
+//! | `fsm` | `surfgram-fsm` | `fsm`, `Fsm`, `on_state` |
+//! | `middleware` | `surfgram-middleware` | `middleware` |
+//! | `callback-codec` | `surfgram-callback-codec` | `callback_codec`, `CallbackData` |
+//! | `testing` | `surfgram-testing` | `testing` |
+//!
+//! The plugin crates can also be depended on directly; their macros then expand
+//! to the direct dependency instead of the re-export.
 
-mod bridge;
-mod client;
-mod media;
-mod path;
-pub mod plugin;
-pub mod prelude;
-pub mod runtime;
-pub mod testing;
-mod transport;
-mod updates;
+pub use surfgram_core::*;
 
-include!(concat!(env!("OUT_DIR"), "/api.rs"));
+/// Compile-time finite-state machines.
+#[cfg(feature = "fsm")]
+pub use surfgram_fsm as fsm;
+#[cfg(feature = "fsm")]
+pub use surfgram_fsm::{on_state, Fsm};
 
-pub use bot::{Api, Bot};
-pub use errors::*;
-pub use media::download::{Download, HasFile};
-pub use media::upload::{Attachment, Upload};
-pub use path::{Captures, Path, PathRejection};
-pub use plugin::{Extensions, FromContext, Plugin};
-pub use runtime::{BoxFuture, Context, Error, FromState, RuntimeConfig, State, Transport};
-pub use surfgram_macros::*;
-pub use surfgram_plugins_macros::*;
-pub use transport::http::{HttpConfig, HttpTransport, HttpTransportBuilder};
-pub use types::*;
-pub use updates::dispatch::{DispatchHandle, Dispatcher, Handler, HandlerFuture, TaskTracker};
-pub use updates::long_polling::Polling;
-pub use updates::middleware::{Middleware, MiddlewareFuture, MiddlewareResult};
-pub use updates::webhooks::{Webhook, WebhookServer};
+/// Compile-time middleware and typed injection.
+#[cfg(feature = "middleware")]
+pub use surfgram_middleware as middleware;
+#[cfg(feature = "middleware")]
+pub use surfgram_middleware::middleware;
 
-/// Formatting helpers: fluent HTML, MarkdownV2 and message entities.
-pub use surfgram_utils as utils;
+/// Typed, compact `callback_data` encoding.
+#[cfg(feature = "callback-codec")]
+pub use surfgram_callback_codec as callback_codec;
+#[cfg(feature = "callback-codec")]
+pub use surfgram_callback_codec::CallbackData;
 
-#[doc(hidden)]
-pub mod __private {
-    pub use crate::plugin::matches_pattern;
-    pub use inventory;
-    pub use tokio;
-    pub use tracing;
-}
+/// A bot driven by queued responses instead of the Telegram network.
+#[cfg(feature = "testing")]
+pub use surfgram_testing as testing;

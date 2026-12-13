@@ -27,7 +27,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed={}", schema.display());
 
     match env::var("CARGO_PKG_NAME")?.as_str() {
-        "surfgram" => surfgram_codegen::generate_api(&schema, &out_dir)?,
+        "surfgram-core" => surfgram_codegen::generate_api(&schema, &out_dir)?,
+        "surfgram-testing" => surfgram_codegen::generate_testing(&schema, &out_dir)?,
         "surfgram-macros" => surfgram_codegen::generate_macros(&schema, &out_dir)?,
         "surfgram-macro-kit" => surfgram_codegen::generate_triggers(&schema, &out_dir)?,
         other => return Err(format!("unexpected package {other:?}").into()),

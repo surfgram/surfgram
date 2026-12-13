@@ -47,15 +47,13 @@ impl Generator for BindingsGenerator {
                     #(#api_fns)*
                 }
 
-                /// A Telegram bot: owns an [`Api`], a scoped user state, and middlewares.
+                /// A Telegram bot: owns an [`Api`], a scoped user state and plugins.
                 #[derive(Clone)]
                 pub struct Bot {
                     /// The API client: `bot.api.send_message(..)`.
                     pub api: Api,
                     /// User-provided state; handlers receive it as arguments.
                     pub state: crate::runtime::State,
-                    /// Middlewares run before handlers.
-                    pub(crate) middlewares: ::std::sync::Arc<::std::vec::Vec<::std::sync::Arc<dyn crate::Middleware>>>,
                     /// Runtime limits and shutdown behaviour.
                     pub(crate) config: ::std::sync::Arc<crate::runtime::RuntimeConfig>,
                     /// Services registered by plugins ([`crate::Plugin`]).
@@ -67,13 +65,14 @@ impl Generator for BindingsGenerator {
                     pub fn with_transport(
                         transport: ::std::sync::Arc<dyn crate::runtime::Transport>,
                     ) -> Self {
-                        Self {
+                        let bot = Self {
                             api: Api::with_transport(transport),
                             state: crate::runtime::State::new(),
-                            middlewares: ::std::sync::Arc::new(::std::vec::Vec::new()),
                             config: ::std::sync::Arc::new(crate::runtime::RuntimeConfig::default()),
                             extensions: ::std::sync::Arc::new(crate::plugin::Extensions::default()),
-                        }
+                        };
+                        crate::plugin::install_compile_time(&bot);
+                        bot
                     }
                 }
             },

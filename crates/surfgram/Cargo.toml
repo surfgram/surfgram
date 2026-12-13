@@ -11,25 +11,59 @@ description = "A Telegram Bot API framework with strict typing and proc-macro ba
 readme = "../../README.md"
 keywords = ["telegram", "bot", "framework", "api", "async"]
 categories = ["api-bindings", "web-programming"]
-build = "../../build.rs"
 
 [features]
-default = []
+default = ["formatting"]
+formatting = ["surfgram-core/formatting"]
+fsm = ["dep:surfgram-fsm"]
+middleware = ["dep:surfgram-middleware"]
+callback-codec = ["dep:surfgram-callback-codec"]
+testing = ["dep:surfgram-testing"]
 
 [dependencies]
-surfgram-macros = { path = "../surfgram-macros", version = "0.1.0" }
-surfgram-plugins-macros = { path = "../surfgram-plugins-macros", version = "0.1.0" }
-surfgram-utils = { path = "../surfgram-utils", version = "0.1.0" }
-inventory = "0.3"
-reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "socks"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal", "fs", "sync", "net"] }
-axum = "0.8"
-tracing = "0.1"
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
+surfgram-core = { path = "../surfgram-core", version = "0.1.0", default-features = false }
+surfgram-fsm = { path = "../surfgram-fsm", version = "0.1.0", optional = true }
+surfgram-middleware = { path = "../surfgram-middleware", version = "0.1.0", optional = true }
+surfgram-callback-codec = { path = "../surfgram-callback-codec", version = "0.1.0", optional = true }
+surfgram-testing = { path = "../surfgram-testing", version = "0.1.0", optional = true }
 
-[build-dependencies]
-surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.0" }
-serde_json = "1"
-ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[[example]]
+name = "hello"
+
+[[example]]
+name = "updates"
+
+[[example]]
+name = "extractors"
+
+[[example]]
+name = "polling"
+
+[[example]]
+name = "webhook"
+
+[[example]]
+name = "files"
+
+[[example]]
+name = "formatting"
+required-features = ["formatting"]
+
+[[example]]
+name = "fsm"
+required-features = ["fsm"]
+
+[[example]]
+name = "middleware"
+required-features = ["middleware"]
+
+[[example]]
+name = "callback_codec"
+required-features = ["callback-codec"]
+
+[[example]]
+name = "testing"
+required-features = ["testing"]

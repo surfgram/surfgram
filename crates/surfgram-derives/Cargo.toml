@@ -1,0 +1,22 @@
+[package]
+name = "surfgram-derives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Derive and attribute macros for surfgram plugins: finite-state machines and callback data"
+keywords = ["telegram", "bot", "macros", "fsm", "callback"]
+categories = ["api-bindings", "web-programming"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+surfgram-macro-kit = { path = "../surfgram-macro-kit", version = "0.1.0" }
+proc-macro2 = "1"
+proc-macro-crate = "3"
+quote = "1"
+syn = { version = "2", features = ["full"] }

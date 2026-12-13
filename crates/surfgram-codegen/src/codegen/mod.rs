@@ -34,9 +34,14 @@ pub fn api_generators() -> Vec<Box<dyn Generator>> {
         Box::new(builders::BuildersGenerator),
         Box::new(bindings::BindingsGenerator),
         Box::new(errors::ErrorsGenerator),
+        Box::new(prelude::PreludeExportsGenerator),
+    ]
+}
+
+pub fn testing_generators() -> Vec<Box<dyn Generator>> {
+    vec![
         Box::new(testing::TestingGenerator),
         Box::new(testing_fixtures::TestingFixturesGenerator),
-        Box::new(prelude::PreludeExportsGenerator),
     ]
 }
 
