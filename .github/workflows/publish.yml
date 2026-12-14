@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    branches: [rust]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-rust
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: "!startsWith(github.event.head_commit.message, 'chore(release):')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Bump patch version
+        id: bump
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          IFS='.' read -r major minor patch <<< "$old"
+          new="${major}.${minor}.$((patch + 1))"
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+          sed -i -E "0,/^version = \"${old}\"/s//version = \"${new}\"/" Cargo.toml
+
+          find crates examples -name Cargo.toml -print0 | while IFS= read -r -d '' f; do
+            sed -i -E "s/version = \"${old}\"/version = \"${new}\"/g" "$f"
+          done
+
+          echo "Bumped $old -> $new"
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add Cargo.toml crates/*/Cargo.toml examples/*/Cargo.toml
+          git commit -m "chore(release): v${{ steps.bump.outputs.new }}"
+          git push
+
+      - name: Publish to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          crates=(
+            surfgram-codegen
+            surfgram-macro-kit
+            surfgram-derive
+            surfgram-core
+            surfgram-formatting
+            surfgram-callback-codec-derive
+            surfgram-callback-codec
+            surfgram-fsm-derive
+            surfgram-fsm
+            surfgram-middleware-derive
+            surfgram-middleware
+            surfgram-testing
+            surfgram
+          )
+          for c in "${crates[@]}"; do
+            echo "Publishing $c..."
+            cargo publish -p "$c"
+            sleep 20
+          done
