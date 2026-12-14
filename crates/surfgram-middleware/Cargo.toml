@@ -12,8 +12,8 @@ keywords = ["telegram", "bot", "middleware", "plugin"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.13", default-features = false }
-surfgram-middleware-derive = { path = "../surfgram-middleware-derive", version = "0.1.13" }
+surfgram-core = { path = "../surfgram-core", version = "0.1.14", default-features = false }
+surfgram-middleware-derive = { path = "../surfgram-middleware-derive", version = "0.1.14" }
 inventory = "0.3"
 
 [dev-dependencies]
