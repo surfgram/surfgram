@@ -141,6 +141,16 @@ impl Webhook {
             shutdown,
         } = self;
 
+        let (listener, app, dispatcher) = prepare(
+            bot.clone(),
+            &bind,
+            secret_token.clone(),
+            path,
+            health_path,
+            body_limit,
+        )
+        .await?;
+
         let mut req = bot.api.set_webhook(url);
         if let Some(token) = secret_token.as_deref() {
             req = req.secret_token(token);
@@ -154,19 +164,15 @@ impl Webhook {
         if let Some(yes) = drop_pending_updates {
             req = req.drop_pending_updates(yes);
         }
-        req.await?;
+        if let Err(error) = req.await {
+            if !dispatcher.shutdown().await {
+                warn!("some handlers were aborted during webhook startup failure");
+            }
+            return Err(error);
+        }
 
         let delete_bot = bot.clone();
-        let result = serve(
-            bot,
-            bind,
-            secret_token,
-            path,
-            health_path,
-            body_limit,
-            shutdown,
-        )
-        .await;
+        let result = run_server(listener, app, dispatcher, shutdown).await;
 
         if delete_on_shutdown {
             let params = serde_json::json!({ "drop_pending_updates": false });
@@ -271,15 +277,14 @@ impl IntoFuture for WebhookServer {
     }
 }
 
-async fn serve(
+async fn prepare(
     bot: Bot,
-    bind: String,
+    bind: &str,
     secret_token: Option<String>,
     path: Option<String>,
     health_path: Option<String>,
     body_limit: usize,
-    shutdown: Option<BoxFuture<'static, ()>>,
-) -> Result<(), Error> {
+) -> Result<(tokio::net::TcpListener, Router, Arc<Dispatcher>), Error> {
     set_default_transport(bot.api.transport().clone());
 
     let dispatcher = Dispatcher::new(&bot.config);
@@ -322,6 +327,18 @@ async fn serve(
         .await
         .map_err(|e| Error::Transport(format!("failed to bind webhook server: {e}")))?;
 
+    Ok((listener, router, dispatcher))
+}
+
+async fn run_server(
+    listener: tokio::net::TcpListener,
+    router: Router,
+    dispatcher: Arc<Dispatcher>,
+    shutdown: Option<BoxFuture<'static, ()>>,
+) -> Result<(), Error> {
+    let addr = listener
+        .local_addr()
+        .map_err(|e| Error::Transport(format!("failed to read webhook bind address: {e}")))?;
     debug!("bot started (webhook on {addr})");
 
     let shutdown = shutdown.unwrap_or_else(|| {
@@ -340,6 +357,19 @@ async fn serve(
     }
 
     Ok(())
+}
+
+async fn serve(
+    bot: Bot,
+    bind: String,
+    secret_token: Option<String>,
+    path: Option<String>,
+    health_path: Option<String>,
+    body_limit: usize,
+    shutdown: Option<BoxFuture<'static, ()>>,
+) -> Result<(), Error> {
+    let (listener, router, dispatcher) = prepare(bot, &bind, secret_token, path, health_path, body_limit).await?;
+    run_server(listener, router, dispatcher, shutdown).await
 }
 
 #[derive(Clone)]
