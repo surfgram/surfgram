@@ -1,52 +1,25 @@
-//! Surfgram: an elegant Telegram Bot framework.
-//!
-//! # Quick start
+//! Surfgram: a typed Telegram Bot API framework.
 //!
 //! ```no_run
 //! use surfgram::{Bot, Message};
 //!
 //! #[surfgram::on_message("/start")]
-//! async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {
+//! async fn start(message: Message) -> Result<(), surfgram::Error> {
 //!     message.send_message("Hello world!").await?;
 //!     Ok(())
 //! }
 //!
 //! #[surfgram::bot]
 //! async fn main() -> Result<(), surfgram::Error> {
-//!     Bot::new("TOKEN")
-//!         .max_concurrent_updates(64)
-//!         .max_concurrent_handlers(256)
-//!         .shutdown_timeout(std::time::Duration::from_secs(10))
-//!         .start_polling()
-//!         .await?;
+//!     let token = std::env::var("BOT_TOKEN").expect("BOT_TOKEN is not set");
+//!     Bot::new(token).start_polling().await?;
 //!     Ok(())
 //! }
 //! ```
 //!
-//! # Plugins as features
-//!
-//! The runtime lives in [`surfgram-core`](https://docs.rs/surfgram-core); this
-//! crate re-exports it and wires the plugin crates behind Cargo features:
-//!
-//! ```toml
-//! [dependencies]
-//! surfgram = { version = "0.1", features = ["fsm", "middleware", "testing"] }
-//! ```
-//!
-//! Enabling a feature links its plugin, and a linked plugin installs itself on
-//! every new [`Bot`]. There is no `Bot::plugin` call to forget; passing the
-//! plugin explicitly only overrides the defaults.
-//!
-//! | Feature | Crate | Re-export |
-//! | --- | --- | --- |
-//! | `formatting` (default) | `surfgram-formatting` | `formatting` |
-//! | `fsm` | `surfgram-fsm` | `fsm`, `Fsm`, `on_state` |
-//! | `middleware` | `surfgram-middleware` | `middleware` |
-//! | `callback-codec` | `surfgram-callback-codec` | `callback_codec`, `CallbackData` |
-//! | `testing` | `surfgram-testing` | `testing` |
-//!
-//! The plugin crates can also be depended on directly; their macros then expand
-//! to the direct dependency instead of the re-export.
+//! Plugins are enabled with Cargo features (`fsm`, `middleware`, `callback-codec`,
+//! `formatting`, `testing`). Enabling a feature links the plugin; it installs
+//! itself on new bots. Use `Bot::plugin(...)` only when you need custom config.
 
 pub use surfgram_core::*;
 
