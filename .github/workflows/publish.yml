@@ -64,6 +64,13 @@ jobs:
           git pull --rebase origin rust
           git push
 
+      - name: Prepare bundled Bot API schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p crates/surfgram-codegen
+          curl -fsSL https://corefork.telegram.org/bots/api.json -o crates/surfgram-codegen/api.json
+
       - name: Publish to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

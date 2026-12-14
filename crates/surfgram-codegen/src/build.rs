@@ -18,12 +18,11 @@ pub fn run() {
 
 fn try_run() -> Result<(), Box<dyn Error>> {
     let out_dir = PathBuf::from(env::var("OUT_DIR")?);
-    let schema = schema_path();
-
-    sync(API_URL, &schema)?;
+    let schema = resolve_schema(&out_dir)?;
 
     println!("cargo:rerun-if-env-changed=SURFGRAM_API_JSON");
     println!("cargo:rerun-if-env-changed=SURFGRAM_OFFLINE");
+    println!("cargo:rerun-if-env-changed=DOCS_RS");
     println!("cargo:rerun-if-changed={}", schema.display());
 
     match env::var("CARGO_PKG_NAME")?.as_str() {
@@ -37,10 +36,53 @@ fn try_run() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn schema_path() -> PathBuf {
-    env::var_os("SURFGRAM_API_JSON")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home_dir().join(".surfgram").join("api.json"))
+fn resolve_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
+    if let Some(path) = env::var_os("SURFGRAM_API_JSON") {
+        let path = PathBuf::from(path);
+        if valid_schema(&path) {
+            return Ok(path);
+        }
+        return Err(format!(
+            "SURFGRAM_API_JSON points to an invalid Bot API schema: {}",
+            path.display()
+        )
+        .into());
+    }
+
+    if is_docs_rs() {
+        return bundled_schema(out_dir);
+    }
+
+    let cache = cache_path();
+    match sync(API_URL, &cache) {
+        Ok(()) => Ok(cache),
+        Err(error) if valid_schema(&cache) => {
+            println!("cargo:warning=failed to update schema ({error}), using existing copy");
+            Ok(cache)
+        }
+        Err(error) => {
+            println!("cargo:warning=failed to prepare cached schema ({error}), trying bundled copy");
+            bundled_schema(out_dir)
+        }
+    }
+}
+
+fn bundled_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("api.json");
+    if valid_schema(&bundled) {
+        let path = out_dir.join("api.json");
+        let bytes = fs::read(&bundled)?;
+        if !is_unchanged(&path, &bytes)? {
+            write_atomic(&path, &bytes)?;
+        }
+        return Ok(path);
+    }
+
+    Err("no Bot API schema available (no cached schema, no network access, and no bundled api.json)".into())
+}
+
+fn cache_path() -> PathBuf {
+    home_dir().join(".surfgram").join("api.json")
 }
 
 fn home_dir() -> PathBuf {
@@ -48,6 +90,10 @@ fn home_dir() -> PathBuf {
         .or_else(|| env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn is_docs_rs() -> bool {
+    env::var_os("DOCS_RS").is_some()
 }
 
 fn offline() -> bool {
