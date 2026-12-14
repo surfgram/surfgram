@@ -2,14 +2,14 @@
 
 Facade crate for the surfgram Telegram bot framework.
 
-Most projects should depend on this crate. It re-exports the runtime (`Bot`, types, API methods, handler macros) and exposes plugins behind Cargo features.
+Re-exports the runtime (`Bot`, types, API methods, handler macros) and exposes plugins as Cargo features.
 
 ```toml
 [dependencies]
 surfgram = "0.1"
 ```
 
-Optional features:
+Features:
 
 - `formatting` - HTML/MarkdownV2/entities helpers
 - `fsm` - finite-state machines
@@ -22,4 +22,4 @@ Optional features:
 surfgram = { version = "0.1", features = ["fsm", "middleware"] }
 ```
 
-See the repository `README.md` and `docs/` for guides and examples.
+See `docs/` for guides and examples.
