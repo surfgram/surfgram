@@ -17,13 +17,15 @@ surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.1.16" }
 inventory = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tracing = "0.1"
 redis = { version = "0.27", optional = true, features = ["tokio-comp"] }
 rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+tokio = { version = "1", optional = true, features = ["rt"] }
 
 [features]
 default = []
 redis-storage = ["dep:redis"]
-sqlite-storage = ["dep:rusqlite"]
+sqlite-storage = ["dep:rusqlite", "dep:tokio"]
 
 [dev-dependencies]
 surfgram = { path = "../surfgram", features = ["fsm", "testing"] }
