@@ -1,0 +1,15 @@
+[package]
+name = "surfgram-deeplink"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Telegram deep link helpers for surfgram bots"
+readme = "README.md"
+keywords = ["telegram", "bot", "deeplink", "start"]
+categories = ["api-bindings"]
+
+[dependencies]

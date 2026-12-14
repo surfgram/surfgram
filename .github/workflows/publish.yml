@@ -80,6 +80,7 @@ jobs:
           crates=(
             surfgram-codegen
             surfgram-formatting
+            surfgram-deeplink
             surfgram-callback-codec-derive
             surfgram-macro-kit
             surfgram-derive

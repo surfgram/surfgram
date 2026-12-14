@@ -7,6 +7,7 @@
   - [FSM](plugins/fsm.md)
   - [Middleware](plugins/middleware.md)
   - [Callback data](plugins/callback-codec.md)
+  - [Deeplink](plugins/deeplink.md)
   - [Formatting](plugins/formatting.md)
   - [Writing a plugin](plugins/custom.md)
 - [Testing](testing.md)

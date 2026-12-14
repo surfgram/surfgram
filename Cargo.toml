@@ -14,6 +14,7 @@ members = [
     "crates/surfgram-middleware",
     "crates/surfgram-middleware-derive",
     "crates/surfgram-testing",
+    "crates/surfgram-deeplink",
     "examples/hello",
     "examples/updates",
     "examples/extractors",
@@ -24,6 +25,7 @@ members = [
     "examples/fsm",
     "examples/middleware",
     "examples/callback_codec",
+    "examples/deeplink",
     "examples/testing",
 ]
 

@@ -38,5 +38,8 @@ pub use surfgram_callback_codec as callback_codec;
 #[cfg(feature = "callback-codec")]
 pub use surfgram_callback_codec::CallbackData;
 
+#[cfg(feature = "deeplink")]
+pub use surfgram_deeplink as deeplink;
+
 #[cfg(feature = "testing")]
 pub use surfgram_testing as testing;

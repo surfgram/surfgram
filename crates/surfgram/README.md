@@ -15,6 +15,7 @@ Features:
 - `fsm` - finite-state machines
 - `middleware` - middleware and DI-style injection
 - `callback-codec` - typed `callback_data` codec
+- `deeplink` - deep link builder/parser
 - `testing` - `MockBot` and fixtures for tests
 
 ```toml
