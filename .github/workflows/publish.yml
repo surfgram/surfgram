@@ -75,8 +75,35 @@ jobs:
             surfgram-testing
             surfgram
           )
+
+          publish_with_retry() {
+            local crate="$1"
+            local attempt=1
+            while [ "$attempt" -le 5 ]; do
+              echo "Publishing $crate (attempt $attempt)..."
+              if out=$(cargo publish -p "$crate" 2>&1); then
+                echo "$out"
+                return 0
+              fi
+              echo "$out"
+              if echo "$out" | grep -qi "already exists"; then
+                echo "$crate already published, skipping."
+                return 0
+              fi
+              if echo "$out" | grep -qi "Too Many Requests\|status 429"; then
+                echo "Rate limited, waiting 10 minutes before retry..."
+                sleep 600
+              else
+                echo "Publish failed for $crate"
+                return 1
+              fi
+              attempt=$((attempt + 1))
+            done
+            echo "Giving up on $crate after retries"
+            return 1
+          }
+
           for c in "${crates[@]}"; do
-            echo "Publishing $c..."
-            cargo publish -p "$c"
-            sleep 20
+            publish_with_retry "$c"
+            sleep 30
           done
