@@ -12,8 +12,8 @@ keywords = ["telegram", "bot", "fsm", "state-machine"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.16", default-features = false }
-surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.1.16" }
+surfgram-core = { path = "../surfgram-core", version = "0.1.17", default-features = false }
+surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.1.17" }
 inventory = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
