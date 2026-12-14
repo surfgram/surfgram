@@ -141,7 +141,7 @@ impl Polling {
                         }
                     }
                 }
-                Err(error) => {
+                Err(error) if error.is_retryable() => {
                     let delay = retry_delay(&error, attempt);
                     attempt = attempt.saturating_add(1);
                     warn!(
@@ -149,7 +149,21 @@ impl Polling {
                         delay_ms = delay.as_millis() as u64,
                         "getUpdates failed"
                     );
-                    tokio::time::sleep(delay).await;
+                    tokio::select! {
+                        _ = wait_for_shutdown(&mut shutdown_rx) => {
+                            debug!("bot shutting down");
+                            break;
+                        }
+                        _ = tokio::time::sleep(delay) => {}
+                    }
+                }
+                Err(error) => {
+                    warn!(error = %error, "getUpdates failed with non-retryable error");
+                    shutdown_task.abort();
+                    if !dispatcher.shutdown().await {
+                        warn!("some handlers were aborted during shutdown");
+                    }
+                    return Err(error);
                 }
             }
         }
