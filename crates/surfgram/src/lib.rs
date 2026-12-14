@@ -49,5 +49,8 @@ pub use surfgram_albums as albums;
 #[cfg(feature = "albums")]
 pub use surfgram_albums::{Album, AlbumMedia};
 
+#[cfg(feature = "stream")]
+pub use surfgram_stream as stream;
+
 #[cfg(feature = "testing")]
 pub use surfgram_testing as testing;

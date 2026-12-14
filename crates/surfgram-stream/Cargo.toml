@@ -1,0 +1,20 @@
+﻿[package]
+name = "surfgram-stream"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Streaming draft responses plugin for surfgram (Telegram message drafts)"
+keywords = ["telegram", "bot", "stream", "draft", "plugin"]
+categories = ["api-bindings", "web-programming"]
+
+[dependencies]
+surfgram-core = { path = "../surfgram-core", version = "0.1.11", default-features = false }
+tokio = { version = "1", features = ["time", "sync"] }
+
+[dev-dependencies]
+surfgram = { path = "../surfgram", features = ["stream", "testing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
