@@ -80,7 +80,7 @@ fn box_optional_user_types(types: &mut [IrType]) {
                         continue;
                     }
                     if user.contains(inner) {
-                        f.rust_type = format!("Option<Box<{}>>", inner);
+                        f.rust_type = format!("Option<Box<{inner}>>");
                     }
                 }
             }

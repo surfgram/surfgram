@@ -50,7 +50,7 @@ pub(super) fn parse_field(
     if let Some(cs) = schema.get("contentSchema") {
         if let Some(target) = typemap::schema_to_type(cs, Some(&inline), extra_types) {
             let target = if util::flag(cs, "nullable") {
-                format!("Option<{}>", target)
+                format!("Option<{target}>")
             } else {
                 target
             };

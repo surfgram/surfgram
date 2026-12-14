@@ -10,7 +10,7 @@ pub fn dedup_variant_names(variants: &mut [IrVariant]) {
         let base = v.name.clone();
         let mut n = 2u32;
         loop {
-            let candidate = format!("{}{}", base, n);
+            let candidate = format!("{base}{n}");
             if seen.insert(candidate.clone()) {
                 v.name = candidate;
                 break;
@@ -66,6 +66,6 @@ pub fn enum_variant_name(value: &str, index: usize) -> String {
     if valid {
         p
     } else {
-        format!("V{}", index)
+        format!("V{index}")
     }
 }

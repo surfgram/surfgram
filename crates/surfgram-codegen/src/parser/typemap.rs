@@ -23,7 +23,7 @@ pub(super) fn schema_to_type(
             "array" => {
                 let items = schema.get("items")?;
                 let item_ty = array_item_type(items, parent_inline_name, extra_types)?;
-                format!("Vec<{}>", item_ty)
+                format!("Vec<{item_ty}>")
             }
             "object" => "serde_json::Value".into(),
             _ => return None,
@@ -49,7 +49,7 @@ fn array_item_type(
             if let Some(refs) = refs {
                 if !refs.is_empty() {
                     if let Some(parent) = parent_inline_name {
-                        let enum_name = format!("{}Item", parent);
+                        let enum_name = format!("{parent}Item");
                         if !extra_types.iter().any(|t| t.name() == enum_name) {
                             let mut variants: Vec<IrVariant> = refs
                                 .iter()
@@ -84,7 +84,7 @@ pub(super) fn maybe_optional(t: String, is_required: bool, nullable: bool) -> St
         return t;
     }
     if !is_required || nullable {
-        format!("Option<{}>", t)
+        format!("Option<{t}>")
     } else {
         t
     }

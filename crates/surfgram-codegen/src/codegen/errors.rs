@@ -20,7 +20,7 @@ impl Generator for ErrorsGenerator {
 }
 
 fn checker_fn_name(code: i64) -> String {
-    format!("__expect_error_code_{}", code)
+    format!("__expect_error_code_{code}")
 }
 
 fn checker_ident(code: i64) -> proc_macro2::Ident {

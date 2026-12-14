@@ -81,7 +81,7 @@ pub(super) fn parse_union(
                 Some("number") => "Number".to_string(),
                 Some("boolean") => "Boolean".to_string(),
                 Some("array") => "Array".to_string(),
-                _ => format!("Variant{}", idx),
+                _ => format!("Variant{idx}"),
             };
             variants.push(IrVariant {
                 name: variant_name,

@@ -3,7 +3,7 @@ use quote::quote;
 
 pub fn make_ident_with_rename(name: &str) -> (Ident, bool) {
     if matches!(name, "self" | "super" | "crate" | "Self") {
-        let escaped = format!("{}_", name);
+        let escaped = format!("{name}_");
         return (Ident::new(&escaped, Span::call_site()), true);
     }
     if is_rust_keyword(name) {

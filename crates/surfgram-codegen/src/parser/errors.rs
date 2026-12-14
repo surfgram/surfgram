@@ -40,7 +40,7 @@ fn parse_error(name: &str, schema: &Value, root: &Value) -> Result<Option<IrErro
         .ok_or_else(|| format!("error schema `{name}` has no `const` error_code"))?;
 
     let parameters = if let Some(params) = props.get("parameters") {
-        let ty_name = format!("{}Parameters", name);
+        let ty_name = format!("{name}Parameters");
         let is_required = schema
             .get("required")
             .and_then(|r| r.as_array())
@@ -59,7 +59,7 @@ fn parse_error(name: &str, schema: &Value, root: &Value) -> Result<Option<IrErro
                 let rust_type = if is_required {
                     ty
                 } else {
-                    format!("Option<{}>", ty)
+                    format!("Option<{ty}>")
                 };
                 IrErrorField {
                     name: to_snake_case(fname),

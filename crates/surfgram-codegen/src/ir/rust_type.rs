@@ -27,7 +27,7 @@ pub fn type_names(s: &str) -> Vec<String> {
 
 pub fn boxify(ty: &str, target: &str) -> String {
     if ty == target {
-        return format!("Box<{}>", ty);
+        return format!("Box<{ty}>");
     }
     if let Some(inner) = ty.strip_prefix("Option<").and_then(|s| s.strip_suffix('>')) {
         return format!("Option<{}>", boxify(inner, target));
