@@ -1,9 +1,3 @@
-//! Typed `callback_data`: the derive generates the prefix, version, compact
-//! positional encoding and the 64-byte check. Signing is optional.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p callback_codec`.
-//! (The `callback-codec` feature is required.)
-
 use surfgram::callback_codec::{HmacSha256, SignedCallbackData};
 use surfgram::{
     Bot, CallbackData, CallbackQuery, InputInlineKeyboardButton, InputInlineKeyboardMarkup, Message,
@@ -25,7 +19,6 @@ async fn start(message: Message) -> Result<(), surfgram::Error> {
         .encode()
         .expect("fits 64 bytes");
 
-    // The button data is the encoded callback_data.
     let keyboard = InputInlineKeyboardMarkup::new(vec![vec![
         InputInlineKeyboardButton::new("Open").callback_data(open),
         InputInlineKeyboardButton::new("Delete").callback_data(del),

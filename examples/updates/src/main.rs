@@ -1,9 +1,3 @@
-//! Every update kind has an `#[on_<field>]` macro. Matching is done by a
-//! string pattern, a prefix wildcard, or a predicate function. Handlers may
-//! take the typed payload, a `Bot`, and return `Result`.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p updates`.
-
 use surfgram::{
     Bot, CallbackQuery, ChatMemberUpdated, InlineQuery, InlineQueryResult,
     InlineQueryResultArticle, InputMessageContent, InputTextMessageContent, Message,

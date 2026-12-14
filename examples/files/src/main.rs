@@ -1,11 +1,3 @@
-//! File uploads and downloads.
-//!
-//! `Upload::path`/`Upload::bytes` feed multipart upload methods such as
-//! `sendDocument`; received files (`PhotoSize`, `Document`) implement
-//! `HasFile` and can be downloaded with the `Download` trait.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p files`.
-
 use surfgram::{Bot, Download, Message, Upload};
 
 fn any_message(_message: &Message) -> bool {

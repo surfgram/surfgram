@@ -1,8 +1,4 @@
-﻿//! Minimal bot: one command, one polling loop.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p hello`.
-
-use surfgram::{Bot, Message};
+﻿use surfgram::{Bot, Message};
 
 #[surfgram::on_message("/start")]
 async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {

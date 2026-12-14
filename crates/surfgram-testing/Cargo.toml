@@ -10,7 +10,6 @@ authors.workspace = true
 description = "Mock transport and test bot for surfgram: queued API responses and recorded calls"
 keywords = ["telegram", "bot", "testing", "mock", "plugin"]
 categories = ["api-bindings", "development-tools::testing"]
-build = "../../build.rs"
 
 [dependencies]
 surfgram-core = { path = "../surfgram-core", version = "0.1.0", default-features = false }
@@ -23,5 +22,3 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [build-dependencies]
 surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.0" }
-serde_json = "1"
-ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }

@@ -1,9 +1,16 @@
 [package]
 name = "surfgram-macro-kit"
-version = "0.1.0"
-edition = "2021"
-build = "../../build.rs"
-description = "Building blocks for attribute macros that handle Bot API updates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "Building blocks for surfgram handler and plugin macros"
+readme = "README.md"
+keywords = ["telegram", "bot", "macros"]
+categories = ["api-bindings", "development-tools"]
 
 [dependencies]
 proc-macro2 = "1"
@@ -11,6 +18,4 @@ quote = "1"
 syn = { version = "2", features = ["full"] }
 
 [build-dependencies]
-surfgram-codegen = { path = "../surfgram-codegen" }
-serde_json = "1"
-ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }
+surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.0" }

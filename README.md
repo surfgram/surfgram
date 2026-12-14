@@ -1,6 +1,6 @@
 # surfgram
 
-Minimal typed Telegram Bot API framework for Rust.
+Minimal typed Telegram Bot API framework for Rust
 
 ## Example
 
@@ -21,27 +21,9 @@ async fn main() -> Result<(), surfgram::Error> {
 }
 ```
 
-## Examples
-
-Each example is a separate crate in `examples/` and takes `BOT_TOKEN` (except `testing`).
-
-```bash
-cargo run -p hello
-cargo run -p updates
-cargo run -p extractors
-cargo run -p polling
-cargo run -p webhook
-cargo run -p files
-cargo run -p formatting
-cargo run -p fsm
-cargo run -p middleware
-cargo run -p callback_codec
-cargo run -p testing
-```
-
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 

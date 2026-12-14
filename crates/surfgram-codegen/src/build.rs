@@ -9,14 +9,14 @@ use std::{
 const API_URL: &str = "https://corefork.telegram.org/bots/api.json";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
-fn main() {
-    if let Err(error) = run() {
+pub fn run() {
+    if let Err(error) = try_run() {
         eprintln!("surfgram-build: {error}");
         std::process::exit(1);
     }
 }
 
-fn run() -> Result<(), Box<dyn Error>> {
+fn try_run() -> Result<(), Box<dyn Error>> {
     let out_dir = PathBuf::from(env::var("OUT_DIR")?);
     let schema = schema_path();
 
@@ -27,10 +27,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed={}", schema.display());
 
     match env::var("CARGO_PKG_NAME")?.as_str() {
-        "surfgram-core" => surfgram_codegen::generate_api(&schema, &out_dir)?,
-        "surfgram-testing" => surfgram_codegen::generate_testing(&schema, &out_dir)?,
-        "surfgram-derive" => surfgram_codegen::generate_macros(&schema, &out_dir)?,
-        "surfgram-macro-kit" => surfgram_codegen::generate_triggers(&schema, &out_dir)?,
+        "surfgram-core" => crate::generate_api(&schema, &out_dir)?,
+        "surfgram-testing" => crate::generate_testing(&schema, &out_dir)?,
+        "surfgram-derive" => crate::generate_macros(&schema, &out_dir)?,
+        "surfgram-macro-kit" => crate::generate_triggers(&schema, &out_dir)?,
         other => return Err(format!("unexpected package {other:?}").into()),
     }
 
@@ -87,7 +87,6 @@ fn sync(url: &str, path: &Path) -> Result<(), Box<dyn Error>> {
     }
 
     write_atomic(path, body.as_bytes())?;
-
     Ok(())
 }
 
@@ -125,7 +124,6 @@ fn is_unchanged(path: &Path, body: &[u8]) -> io::Result<bool> {
 
 fn write_atomic(path: &Path, body: &[u8]) -> io::Result<()> {
     let tmp = path.with_extension(format!("json.tmp.{}", std::process::id()));
-
     fs::write(&tmp, body)?;
     match fs::rename(&tmp, path) {
         Ok(()) => Ok(()),

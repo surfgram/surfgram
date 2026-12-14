@@ -1,8 +1,3 @@
-//! Polling configuration: timeout, update limit, the updates Telegram may
-//! send, and the runtime concurrency limits.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p polling`.
-
 use surfgram::{Bot, Message};
 
 #[surfgram::on_message("/start")]

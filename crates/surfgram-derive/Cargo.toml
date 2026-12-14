@@ -10,7 +10,6 @@ authors.workspace = true
 description = "Core procedural macros for the surfgram Telegram bot framework"
 keywords = ["telegram", "bot", "macros", "proc-macro"]
 categories = ["api-bindings", "web-programming"]
-build = "../../build.rs"
 
 [lib]
 proc-macro = true
@@ -23,5 +22,3 @@ syn = { version = "2", features = ["full"] }
 
 [build-dependencies]
 surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.0" }
-serde_json = "1"
-ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }

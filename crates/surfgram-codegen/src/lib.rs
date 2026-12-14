@@ -1,3 +1,4 @@
+pub mod build;
 mod codegen;
 mod ir;
 mod naming;

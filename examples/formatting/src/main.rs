@@ -1,20 +1,12 @@
-//! Rich formatting: HTML, MarkdownV2 and message entities.
-//!
-//! Run with `BOT_TOKEN=<token> cargo run -p formatting`.
-//! (The `formatting` feature is the default.)
-
 use surfgram::formatting::prelude::*;
 use surfgram::{Bot, InputMessageEntity, Message, SendMessageParamsParseMode};
 
 #[surfgram::on_message("/start")]
 async fn start(message: Message) -> Result<(), surfgram::Error> {
-    // HTML: escaped automatically, safe with parse_mode = "HTML".
     let html = Html::new().heading(1, "Hello").bold("world").build();
 
-    // MarkdownV2.
     let markdown = MarkdownV2::new().bold("Hello").text(" world").build();
 
-    // Entities describe spans without any markup.
     let entities = Entities::new().bold("Hello").text(" world");
     let (text, entities): (String, Vec<InputMessageEntity>) = entities.into_parts();
 
