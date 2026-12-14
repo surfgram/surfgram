@@ -207,6 +207,10 @@ impl HttpTransport {
             match op().await {
                 Ok(value) => return Ok(value),
                 Err(error) if attempt < self.config.max_retries && error.is_retryable() => {
+                    let can_retry = can_retry_method_error(method, &error);
+                    if !can_retry {
+                        return Err(error);
+                    }
                     let delay = self.retry_delay(&error, attempt);
                     tracing::warn!(
                         method,
@@ -404,6 +408,46 @@ fn build_client(config: &HttpConfig, proxy: Option<&str>) -> Result<Client, Erro
     builder
         .build()
         .map_err(|e| Error::Transport(e.without_url().to_string()))
+}
+
+fn is_idempotent_method(method: &str) -> bool {
+    matches!(
+        method,
+        "getUpdates"
+            | "getMe"
+            | "getWebhookInfo"
+            | "getChat"
+            | "getChatMember"
+            | "getChatMemberCount"
+            | "getChatAdministrators"
+            | "getChatAdministratorsCount"
+            | "getFile"
+            | "getUserProfilePhotos"
+            | "getMyCommands"
+            | "getMyName"
+            | "getMyDescription"
+            | "getMyShortDescription"
+            | "getMyDefaultAdministratorRights"
+            | "getForumTopicIconStickers"
+            | "getStickerSet"
+            | "getCustomEmojiStickers"
+            | "getGameHighScores"
+            | "getBusinessConnection"
+            | "getUserChatBoosts"
+            | "download"
+    ) || method.starts_with("get")
+}
+
+fn can_retry_method_error(method: &str, error: &Error) -> bool {
+    let idempotent = is_idempotent_method(method);
+    match error {
+        // 429 is an explicit "retry later" signal; server did not process the request normally.
+        Error::Api(api) => api.retry_after().is_some() || api.code() == 429 || (idempotent && (500..600).contains(&api.code())),
+        Error::Http { status, .. } => *status == 429 || (idempotent && (500..600).contains(status)),
+        // Network errors may happen after the request was sent; only retry idempotent methods.
+        Error::Network(_) => idempotent,
+        _ => false,
+    }
 }
 
 fn map_reqwest(error: reqwest::Error) -> Error {
