@@ -1,45 +1,30 @@
-//! Fluent builder for message entities.
-//!
-//! Entities describe formatting for ranges of a plain text instead of
-//! embedding markup in it, so there is nothing to escape: whatever the user
-//! wrote is sent verbatim. This is the safest way to format untrusted text.
-//!
-//! ```
-//! use surfgram_formatting::prelude::*;
-//!
-//! let message = Entities::new()
-//!     .text("Hello, ")
-//!     .bold("world")
-//!     .text("!");
-//!
-//! assert_eq!(message.as_text(), "Hello, world!");
-//!
-//! let bold = &message.as_entities()[0];
-//! assert_eq!(bold.kind, EntityKind::Bold);
-//! assert_eq!((bold.offset, bold.length), (7, 5));
-//! ```
-//!
-//! Offsets and lengths are measured in [UTF-16 code units], exactly as the Bot
-//! API expects, so non-ASCII text and emoji are handled correctly.
-//!
-//! Use [`Entities::into_parts`] to turn the builder into the two values a Bot
-//! API method takes:
-//!
-//! ```ignore
-//! let (text, entities) = Entities::new().text("Hi ").bold("Tom").into_parts::<InputMessageEntity>();
-//! api.send_message(chat_id, text).entities(entities);
-//! ```
-//!
-//! [UTF-16 code units]: https://core.telegram.org/api/entities#entity-length
+﻿use std::fmt;
 
-use std::fmt;
-
-/// The formatting applied to an [`Entity`] range.
+/// The formatting or semantic meaning applied to an [`Entity`] range.
 ///
-/// Only formatting entities are represented here; entities that Telegram
-/// detects automatically (mentions, hashtags, URLs, …) are not.
+/// Covers the full set of Telegram Bot API message entity types, including
+/// auto-detected entities (mentions, URLs, hashtags, �?�) so they can be
+/// emitted explicitly when needed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EntityKind {
+    /// An `@username` mention.
+    Mention,
+    /// A `#hashtag`.
+    Hashtag,
+    /// A `$USD` cashtag.
+    Cashtag,
+    /// A `/start@bot` bot command.
+    BotCommand,
+    /// A URL.
+    Url,
+    /// An email address.
+    Email,
+    /// A phone number.
+    PhoneNumber,
+    /// A bank card number.
+    BankCardNumber,
+    /// A TON address.
+    TonAddress,
     /// Bold text.
     Bold,
     /// Italic text.
@@ -60,6 +45,8 @@ pub enum EntityKind {
     Pre { language: Option<String> },
     /// Clickable text.
     TextLink { url: String },
+    /// A mention of a user without a username (by user id).
+    TextMention { user_id: i64 },
     /// An inline custom emoji.
     CustomEmoji { custom_emoji_id: String },
     /// A formatted date and time.
@@ -115,6 +102,51 @@ impl Entities {
     pub fn line(mut self) -> Self {
         self.push_plain("\n");
         self
+    }
+
+    /// Appends an `@username` mention entity.
+    pub fn mention(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::Mention)
+    }
+
+    /// Appends a `#hashtag` entity.
+    pub fn hashtag(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::Hashtag)
+    }
+
+    /// Appends a `$USD` cashtag entity.
+    pub fn cashtag(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::Cashtag)
+    }
+
+    /// Appends a bot command entity (e.g. `/start@bot`).
+    pub fn bot_command(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::BotCommand)
+    }
+
+    /// Appends a URL entity.
+    pub fn url(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::Url)
+    }
+
+    /// Appends an email address entity.
+    pub fn email(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::Email)
+    }
+
+    /// Appends a phone number entity.
+    pub fn phone_number(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::PhoneNumber)
+    }
+
+    /// Appends a bank card number entity.
+    pub fn bank_card_number(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::BankCardNumber)
+    }
+
+    /// Appends a TON address entity.
+    pub fn ton_address(self, text: impl AsRef<str>) -> Self {
+        self.formatted(text.as_ref(), EntityKind::TonAddress)
     }
 
     /// Appends bold text.
@@ -177,6 +209,11 @@ impl Entities {
         self.formatted(text.as_ref(), EntityKind::TextLink { url: url.into() })
     }
 
+    /// Appends a text mention for a user without a username.
+    pub fn text_mention(self, text: impl AsRef<str>, user_id: i64) -> Self {
+        self.formatted(text.as_ref(), EntityKind::TextMention { user_id })
+    }
+
     /// Appends a custom emoji; `fallback` is shown by clients without support.
     pub fn custom_emoji(self, emoji_id: impl Into<String>, fallback: impl AsRef<str>) -> Self {
         self.formatted(
@@ -221,6 +258,36 @@ impl Entities {
                 kind,
             });
         }
+        self
+    }
+
+    /// Adds a raw entity span without appending text.
+    ///
+    /// This enables overlapping/nested entities (for example bold + italic over
+    /// the same range, or a link inside a blockquote) when the flat builder
+    /// methods are not enough.
+    pub fn span(mut self, offset: i32, length: i32, kind: EntityKind) -> Self {
+        if length > 0 {
+            self.entities.push(Entity {
+                offset,
+                length,
+                kind,
+            });
+        }
+        self
+    }
+
+    /// Merges another built [`Entities`] value into this builder.
+    ///
+    /// Entity offsets are shifted by the current text length (UTF-16).
+    pub fn push(mut self, other: Entities) -> Self {
+        let shift = self.utf16_len as i32;
+        self.text.push_str(&other.text);
+        self.utf16_len += other.utf16_len;
+        self.entities.extend(other.entities.into_iter().map(|mut e| {
+            e.offset += shift;
+            e
+        }));
         self
     }
 

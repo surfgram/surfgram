@@ -9,7 +9,9 @@ async fn start(message: Message, cache: Cache) -> Result<(), surfgram::Error> {
         .and_then(|u| cache.user(u.id))
         .is_some();
     let status = if seen { "seen before" } else { "first time" };
-    message.send_message(format!("user cache: {status}")).await?;
+    message
+        .send_message(format!("user cache: {status}"))
+        .await?;
     Ok(())
 }
 

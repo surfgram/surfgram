@@ -238,6 +238,34 @@ impl Markdown {
         Self { out }
     }
 
+    /// Appends an expandable block quote.
+    ///
+    /// Uses MarkdownV2 expandable blockquote syntax: the first line is prefixed
+    /// with `**>` and the block ends with the expandability mark `||`.
+    pub fn expandable_blockquote(self, content: impl Render) -> Self {
+        let mut inner = String::new();
+        content.render(&mut inner);
+
+        let mut out = self.out;
+        let mut block = String::new();
+        for (index, line) in inner.split('\n').enumerate() {
+            if index > 0 {
+                block.push('\n');
+            }
+            if index == 0 {
+                block.push_str("**>");
+            } else if !line.is_empty() {
+                block.push('>');
+            }
+            block.push_str(line);
+        }
+        if !block.ends_with("||") {
+            block.push_str("||");
+        }
+        out.push_str(&block);
+        Self { out }
+    }
+
     /// Returns the built MarkdownV2 text.
     pub fn build(self) -> String {
         self.out

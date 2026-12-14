@@ -86,3 +86,74 @@ fn converts_to_api_entities() {
     assert_eq!(entities[0].0.offset, 3);
     assert_eq!(entities[0].0.length, 3);
 }
+
+#[test]
+fn supports_all_entity_kinds() {
+    let message = Entities::new()
+        .mention("@alice")
+        .text(" ")
+        .hashtag("#rust")
+        .text(" ")
+        .cashtag("$USD")
+        .text(" ")
+        .bot_command("/start")
+        .text(" ")
+        .url("https://example.com")
+        .text(" ")
+        .email("a@example.com")
+        .text(" ")
+        .phone_number("+123456789")
+        .text(" ")
+        .bank_card_number("4242424242424242")
+        .text(" ")
+        .ton_address("UQAbc")
+        .text(" ")
+        .text_mention("Bob", 42);
+
+    assert_eq!(
+        message.as_text(),
+        "@alice #rust $USD /start https://example.com a@example.com +123456789 4242424242424242 UQAbc Bob"
+    );
+
+    let kinds: Vec<&EntityKind> = message.as_entities().iter().map(|e| &e.kind).collect();
+    assert_eq!(
+        kinds,
+        vec![
+            &EntityKind::Mention,
+            &EntityKind::Hashtag,
+            &EntityKind::Cashtag,
+            &EntityKind::BotCommand,
+            &EntityKind::Url,
+            &EntityKind::Email,
+            &EntityKind::PhoneNumber,
+            &EntityKind::BankCardNumber,
+            &EntityKind::TonAddress,
+            &EntityKind::TextMention { user_id: 42 },
+        ]
+    );
+
+    // Offsets should be contiguous with single spaces between tokens.
+    let offsets: Vec<(i32, i32)> = message
+        .as_entities()
+        .iter()
+        .map(|e| (e.offset, e.length))
+        .collect();
+    assert_eq!(offsets[0], (0, 6)); // @alice
+    assert_eq!(offsets[1], (7, 5)); // #rust
+    assert_eq!(offsets[2], (13, 4)); // $USD
+    assert_eq!(offsets[9], (93, 3)); // Bob
+}
+
+#[test]
+fn builds_text_mention_entity() {
+    let message = Entities::new().text("Hi ").text_mention("Alice", 123);
+    assert_eq!(message.as_text(), "Hi Alice");
+    assert_eq!(
+        message.as_entities(),
+        &[Entity {
+            offset: 3,
+            length: 5,
+            kind: EntityKind::TextMention { user_id: 123 },
+        }]
+    );
+}

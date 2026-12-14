@@ -54,3 +54,21 @@ fn builds_special_entities() {
         "[Tom](tg://user?id=42)![🙂](tg://emoji?id=5368324170671202286)"
     );
 }
+
+#[test]
+fn builds_expandable_blockquote() {
+    let text = Markdown::new()
+        .expandable_blockquote(Markdown::new().text("one\ntwo"))
+        .build();
+    assert_eq!(text, "**>one\n>two||");
+}
+
+#[test]
+fn builds_expandable_blockquote_after_text() {
+    let text = Markdown::new()
+        .text("Before ")
+        .expandable_blockquote("hidden")
+        .text(" after")
+        .build();
+    assert_eq!(text, "Before **>hidden|| after");
+}

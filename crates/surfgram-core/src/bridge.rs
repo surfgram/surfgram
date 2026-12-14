@@ -1,4 +1,4 @@
-//! Conversions from [`surfgram_formatting`] values to generated Bot API types.
+﻿//! Conversions from [`surfgram_formatting`] values to generated Bot API types.
 //!
 //! The formatting crate is independent from the generated API, so the bridge
 //! lives here: it is compiled only once, together with the types it converts
@@ -51,6 +51,15 @@ impl From<Entity> for InputMessageEntity {
         };
 
         converted.r#type = match kind {
+            EntityKind::Mention => InputMessageEntityType::Mention,
+            EntityKind::Hashtag => InputMessageEntityType::Hashtag,
+            EntityKind::Cashtag => InputMessageEntityType::Cashtag,
+            EntityKind::BotCommand => InputMessageEntityType::BotCommand,
+            EntityKind::Url => InputMessageEntityType::Url,
+            EntityKind::Email => InputMessageEntityType::Email,
+            EntityKind::PhoneNumber => InputMessageEntityType::PhoneNumber,
+            EntityKind::BankCardNumber => InputMessageEntityType::BankCardNumber,
+            EntityKind::TonAddress => InputMessageEntityType::TonAddress,
             EntityKind::Bold => InputMessageEntityType::Bold,
             EntityKind::Italic => InputMessageEntityType::Italic,
             EntityKind::Underline => InputMessageEntityType::Underline,
@@ -67,6 +76,12 @@ impl From<Entity> for InputMessageEntity {
                 converted.url = Some(url);
                 InputMessageEntityType::TextLink
             }
+            EntityKind::TextMention { user_id } => {
+                let mut user = crate::types::User::default();
+                user.id = user_id;
+                converted.user = Some(Box::new(user));
+                InputMessageEntityType::TextMention
+            }
             EntityKind::CustomEmoji { custom_emoji_id } => {
                 converted.custom_emoji_id = Some(custom_emoji_id);
                 InputMessageEntityType::CustomEmoji
@@ -81,3 +96,4 @@ impl From<Entity> for InputMessageEntity {
         converted
     }
 }
+
