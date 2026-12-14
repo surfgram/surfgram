@@ -81,7 +81,7 @@ async fn start(message: Message) -> Result<(), surfgram::Error> {
 
 #[surfgram::bot]
 async fn main() -> Result<(), surfgram::Error> {
-    let token = "8868220183:AAEojkCE8kGcun4o5wZGs2WYjQgfdCtnY-o";
+    let token = std::env::var("BOT_TOKEN").expect("BOT_TOKEN is not set");
 
     Bot::new(token).start_polling().await?;
     Ok(())

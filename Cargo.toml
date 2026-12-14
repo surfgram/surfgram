@@ -16,6 +16,7 @@ members = [
     "crates/surfgram-testing",
     "crates/surfgram-deeplink",
     "crates/surfgram-cache",
+    "crates/surfgram-albums",
     "examples/hello",
     "examples/updates",
     "examples/extractors",
@@ -29,6 +30,7 @@ members = [
     "examples/deeplink",
     "examples/cache",
     "examples/testing",
+    "examples/albums",
 ]
 
 [workspace.package]

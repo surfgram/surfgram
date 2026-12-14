@@ -44,5 +44,10 @@ pub use surfgram_deeplink as deeplink;
 #[cfg(feature = "cache")]
 pub use surfgram_cache as cache;
 
+#[cfg(feature = "albums")]
+pub use surfgram_albums as albums;
+#[cfg(feature = "albums")]
+pub use surfgram_albums::{Album, AlbumMedia};
+
 #[cfg(feature = "testing")]
 pub use surfgram_testing as testing;
