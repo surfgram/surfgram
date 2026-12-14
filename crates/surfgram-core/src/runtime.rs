@@ -231,12 +231,26 @@ impl<T: Clone + Send + Sync + 'static> FromState for T {
 
 static DEFAULT: RwLock<Option<Arc<dyn Transport>>> = RwLock::new(None);
 
+tokio::task_local! {
+    static CURRENT_TRANSPORT: Arc<dyn Transport>;
+}
+
+/// Sets process-wide fallback transport (legacy/global). Prefer per-bot scoped transport.
 pub fn set_default_transport(transport: Arc<dyn Transport>) {
     *DEFAULT.write().unwrap_or_else(|e| e.into_inner()) = Some(transport);
 }
 
+/// Current transport: task-local (bot/dispatch scope) first, then global fallback.
 pub fn default_transport() -> Option<Arc<dyn Transport>> {
+    if let Ok(t) = CURRENT_TRANSPORT.try_with(|t| t.clone()) {
+        return Some(t);
+    }
     DEFAULT.read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Runs ut with 	ransport as the task-local default transport.
+pub async fn scope_transport<T>(transport: Arc<dyn Transport>, fut: impl Future<Output = T>) -> T {
+    CURRENT_TRANSPORT.scope(transport, fut).await
 }
 
 pub async fn call<M: ApiMethod>(

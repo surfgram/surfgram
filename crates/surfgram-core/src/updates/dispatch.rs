@@ -219,7 +219,8 @@ impl Dispatcher {
         self.tasks.spawn(
             async move {
                 let _permit = permit;
-                dispatcher.process_update(update, bot).await;
+                let transport = bot.api.transport.clone();
+                crate::runtime::scope_transport(transport, dispatcher.process_update(update, bot)).await;
             }
             .instrument(span),
         );
