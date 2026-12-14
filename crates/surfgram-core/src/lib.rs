@@ -1,31 +1,6 @@
-//! Core of the surfgram Telegram Bot framework.
+//! Core runtime, generated Bot API bindings, and plugin machinery for surfgram.
 //!
-//! This crate holds the runtime, the generated Bot API bindings and the plugin
-//! machinery. Bots normally depend on the `surfgram` facade instead: it
-//! re-exports this crate and exposes the plugin crates behind Cargo features.
-//!
-//! # Quick start
-//!
-//! ```no_run
-//! use surfgram::{Bot, Message};
-//!
-//! #[surfgram::on_message("/start")]
-//! async fn start_cmd(message: Message) -> Result<(), surfgram::Error> {
-//!     message.send_message("Hello world!").await?;
-//!     Ok(())
-//! }
-//!
-//! #[surfgram::bot]
-//! async fn main() -> Result<(), surfgram::Error> {
-//!     Bot::new("TOKEN")
-//!         .max_concurrent_updates(64)
-//!         .max_concurrent_handlers(256)
-//!         .shutdown_timeout(std::time::Duration::from_secs(10))
-//!         .start_polling()
-//!         .await?;
-//!     Ok(())
-//! }
-//! ```
+//! Most projects should use the `surfgram` facade crate.
 
 #[cfg(feature = "formatting")]
 mod bridge;

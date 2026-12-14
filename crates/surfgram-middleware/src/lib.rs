@@ -1,42 +1,12 @@
-//! Middleware as a compile-time plugin.
+//! Middleware plugin for surfgram.
 //!
-//! Enable the `middleware` feature on the `surfgram` facade (or depend on this
-//! crate directly). The plugin installs itself on every new [`Bot`] and
-//! collects every [`macro@middleware`] function of the binary:
+//! Plugin crate behind the `middleware` feature (or as a direct dependency).
 //!
-//! ```ignore
-//! use surfgram::Message;
-//! use surfgram::middleware::middleware;
+//! A `#[middleware]` function runs before handlers:
+//! - `Some(value)` injects `value` for handler arguments of that type.
+//! - `None` blocks the update.
 //!
-//! #[derive(Clone)]
-//! struct User(String);
-//!
-//! #[middleware]
-//! async fn authenticate(message: Message) -> Option<User> {
-//!     Some(User(message.from?.first_name))
-//! }
-//!
-//! #[surfgram::on_message("/start")]
-//! async fn start(message: Message, user: User) {
-//!     message.send_message(format!("Hello, {}!", user.0)).await.ok();
-//! }
-//! ```
-//!
-//! A middleware runs before the handlers of an update:
-//!
-//! * `Some(value)` injects `value` into this update, so handlers can take it as
-//!   an argument of that type;
-//! * `None` blocks the update.
-//!
-//! Middleware with a higher `order` runs first:
-//!
-//! ```ignore
-//! #[middleware(order = 10)]
-//! async fn authenticate(message: Message) -> Option<User> { /* ... */ }
-//! ```
-//!
-//! The macro is re-exported from `surfgram-middleware-derive` so a single
-//! `use surfgram_middleware::middleware` is enough.
+//! Use `#[middleware(order = N)]` to control order (higher runs first).
 
 extern crate self as surfgram_middleware;
 extern crate surfgram_core as surfgram;

@@ -1,15 +1,4 @@
-//! Test utilities for driving a [`Bot`] without the Telegram network.
-//!
-//! This is the `surfgram-testing` plugin crate. Enable the `testing` feature of
-//! the `surfgram` facade to get it as `surfgram::testing`:
-//!
-//! ```toml
-//! [dev-dependencies]
-//! surfgram = { version = "0.1", features = ["testing"] }
-//! ```
-//!
-//! [`MockBot`] queues typed Bot API responses and records every call made by a
-//! bot, so handlers can be tested end to end:
+//! Test utilities for surfgram (`MockBot`, fixtures, queued API responses).
 //!
 //! ```
 //! use surfgram_core::ChatType;

@@ -1,8 +1,7 @@
-//! Typed, compact `callback_data` for Telegram bots.
+//! Typed compact `callback_data` codec for Telegram bots.
 //!
-//! Telegram allows at most 64 bytes of `callback_data`. Hand-writing
-//! `split(':')`, `parse::<u64>()` and `format!()` is both noisy and error-prone.
-//! This crate derives an encoder and decoder for a struct or enum:
+//! Telegram callback data is limited to 64 bytes. This crate derives encoding
+//! and decoding for structs/enums.
 //!
 //! ```
 //! use surfgram_callback_codec::CallbackData;
@@ -19,44 +18,28 @@
 //! assert_eq!(ProductCallback::decode(&data).unwrap(), ProductCallback::Open { id: 123 });
 //! ```
 //!
-//! # Wire format
+//! ## Wire format
 //!
-//! The default [`TextCodec`] produces:
+//! Default [`TextCodec`] format:
 //!
 //! ```text
 //! <prefix>.<version>.<body>
 //! ```
 //!
-//! * `<prefix>` is set with `#[callback(prefix = "…")]` and validated by the
-//!   derive;
-//! * `<version>` is the format version (`1` by default);
-//! * `<body>` is a dot-separated list of positionally encoded fields.
+//! - `prefix` comes from `#[callback(prefix = "...")]`.
+//! - `version` comes from `#[callback(version = N)]` (`1` by default).
+//! - `body` is dot-separated positional fields.
 //!
-//! Integers use base 36, `bool` is `0`/`1`, strings are percent-encoded so they
-//! never contain a separator, `Option<T>` is `~` for `None` and `-<value>` for
-//! `Some`, and nested callback types are wrapped in `(…)`.
+//! Integers use base 36, `bool` is `0`/`1`, strings are percent-encoded,
+//! `Option<T>` is `~` / `-<value>`, nested callback types are wrapped as `( ... )`.
+//! If the result is not URL-safe, it is wrapped as `b64.<base64url>`.
 //!
-//! If the result contains characters that are not URL-safe, the whole text is
-//! wrapped as `b64.<base64url>`. Every encoded value is checked against the
-//! Telegram 64-byte limit.
+//! ## Custom codecs and signing
 //!
-//! # Custom codecs
-//!
-//! [`CallbackData::encode_with`] and [`CallbackData::decode_with`] take any
-//! [`CallbackCodec`]. A codec can encrypt, compress or otherwise change the
-//! outer representation; the field body is still built by the derive.
-//!
-//! # Signing
-//!
-//! [`SignedCallbackData`] appends an HMAC signature. Use [`HmacSha256`] or
-//! provide your own [`Signer`]. Signatures are optional because they use part
-//! of the 64-byte budget.
-
-//! This crate is independent from `surfgram`: it only depends on the derive
-//! macro and `base64`, so it can encode callback payloads anywhere.
+//! - [`CallbackData::encode_with`] / [`decode_with`] accept any [`CallbackCodec`].
+//! - [`SignedCallbackData`] appends an HMAC signature ([`HmacSha256`] or custom [`Signer`]).
 
 extern crate self as surfgram_callback_codec;
-
 mod codec;
 mod decode;
 mod encode;

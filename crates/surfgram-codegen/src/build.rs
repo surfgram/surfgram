@@ -61,7 +61,9 @@ fn resolve_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
             Ok(cache)
         }
         Err(error) => {
-            println!("cargo:warning=failed to prepare cached schema ({error}), trying bundled copy");
+            println!(
+                "cargo:warning=failed to prepare cached schema ({error}), trying bundled copy"
+            );
             bundled_schema(out_dir)
         }
     }

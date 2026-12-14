@@ -23,24 +23,20 @@
 
 pub use surfgram_core::*;
 
-/// Compile-time finite-state machines.
 #[cfg(feature = "fsm")]
 pub use surfgram_fsm as fsm;
 #[cfg(feature = "fsm")]
 pub use surfgram_fsm::{on_state, Fsm};
 
-/// Compile-time middleware and typed injection.
 #[cfg(feature = "middleware")]
 pub use surfgram_middleware as middleware;
 #[cfg(feature = "middleware")]
 pub use surfgram_middleware::middleware;
 
-/// Typed, compact `callback_data` encoding.
 #[cfg(feature = "callback-codec")]
 pub use surfgram_callback_codec as callback_codec;
 #[cfg(feature = "callback-codec")]
 pub use surfgram_callback_codec::CallbackData;
 
-/// A bot driven by queued responses instead of the Telegram network.
 #[cfg(feature = "testing")]
 pub use surfgram_testing as testing;
