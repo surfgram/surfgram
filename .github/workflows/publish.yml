@@ -81,6 +81,7 @@ jobs:
             surfgram-codegen
             surfgram-formatting
             surfgram-deeplink
+            surfgram-cache
             surfgram-callback-codec-derive
             surfgram-macro-kit
             surfgram-derive

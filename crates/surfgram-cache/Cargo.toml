@@ -1,0 +1,21 @@
+[package]
+name = "surfgram-cache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation.workspace = true
+authors.workspace = true
+description = "In-memory cache plugin for surfgram bots"
+readme = "README.md"
+keywords = ["telegram", "bot", "cache"]
+categories = ["api-bindings", "caching"]
+
+[dependencies]
+surfgram-core = { path = "../surfgram-core", version = "0.1.8", default-features = false }
+inventory = "0.3"
+
+[dev-dependencies]
+surfgram = { path = "../surfgram", version = "0.1.8", default-features = false, features = ["cache"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

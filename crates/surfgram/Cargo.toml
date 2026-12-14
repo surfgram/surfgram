@@ -19,6 +19,7 @@ fsm = ["dep:surfgram-fsm"]
 middleware = ["dep:surfgram-middleware"]
 callback-codec = ["dep:surfgram-callback-codec"]
 deeplink = ["dep:surfgram-deeplink"]
+cache = ["dep:surfgram-cache"]
 testing = ["dep:surfgram-testing"]
 
 [dependencies]
@@ -27,6 +28,7 @@ surfgram-fsm = { path = "../surfgram-fsm", version = "0.1.8", optional = true }
 surfgram-middleware = { path = "../surfgram-middleware", version = "0.1.8", optional = true }
 surfgram-callback-codec = { path = "../surfgram-callback-codec", version = "0.1.8", optional = true }
 surfgram-deeplink = { path = "../surfgram-deeplink", version = "0.1.8", optional = true }
+surfgram-cache = { path = "../surfgram-cache", version = "0.1.8", optional = true }
 surfgram-testing = { path = "../surfgram-testing", version = "0.1.8", optional = true }
 
 [dev-dependencies]

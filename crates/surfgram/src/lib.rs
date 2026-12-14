@@ -41,5 +41,8 @@ pub use surfgram_callback_codec::CallbackData;
 #[cfg(feature = "deeplink")]
 pub use surfgram_deeplink as deeplink;
 
+#[cfg(feature = "cache")]
+pub use surfgram_cache as cache;
+
 #[cfg(feature = "testing")]
 pub use surfgram_testing as testing;

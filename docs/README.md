@@ -8,6 +8,7 @@
   - [Middleware](plugins/middleware.md)
   - [Callback data](plugins/callback-codec.md)
   - [Deeplink](plugins/deeplink.md)
+  - [Cache](plugins/cache.md)
   - [Formatting](plugins/formatting.md)
   - [Writing a plugin](plugins/custom.md)
 - [Testing](testing.md)
