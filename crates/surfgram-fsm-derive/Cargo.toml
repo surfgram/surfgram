@@ -24,3 +24,5 @@ syn = { version = "2", features = ["full"] }
 [dev-dependencies]
 surfgram-fsm = { path = "../surfgram-fsm" }
 surfgram-core = { path = "../surfgram-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

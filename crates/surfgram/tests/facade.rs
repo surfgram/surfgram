@@ -24,7 +24,7 @@ async fn remember_username(message: Message) -> Option<Username> {
     Some(Username(name))
 }
 
-#[derive(Fsm, Clone)]
+#[derive(Fsm, Clone, serde::Serialize, serde::Deserialize)]
 enum Registration {
     Name,
 }

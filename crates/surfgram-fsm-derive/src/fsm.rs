@@ -1,12 +1,4 @@
-//! Macros of the `surfgram-fsm` plugin. `surfgram-fsm` re-exports them, so users
-//! write `#[surfgram_fsm::on_state(..)]` and `#[derive(surfgram_fsm::Fsm)]`; the
-//! code they expand to resolves either the direct dependency or, when the
-//! plugin is enabled as a feature, `surfgram::fsm`.
-//!
-//! This is also the template for a plugin's macros: `HandlerBuilder` does the
-//! handler plumbing, a plugin macro only adds its conditions and bindings.
-
-use crate::crate_path;
+﻿use crate::crate_path;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 use surfgram_macro_kit::HandlerBuilder;
@@ -56,6 +48,7 @@ pub(crate) fn expand_fsm(input: TokenStream2) -> syn::Result<TokenStream2> {
     };
 
     let name = &item.ident;
+    let name_str = name.to_string();
     let fsm = crate_path::plugin("surfgram-fsm", "fsm");
     let arms = data.variants.iter().map(|variant| {
         let v = &variant.ident;
@@ -92,6 +85,21 @@ pub(crate) fn expand_fsm(input: TokenStream2) -> syn::Result<TokenStream2> {
                 match self {
                     #(#arms),*
                 }
+            }
+
+            fn state_name() -> &'static str
+            where
+                Self: ::core::marker::Sized,
+            {
+                #name_str
+            }
+
+            fn to_json(&self) -> ::core::option::Option<#fsm::__private::serde_json::Value> {
+                #fsm::__private::serde_json::to_value(self).ok()
+            }
+
+            fn from_json(value: #fsm::__private::serde_json::Value) -> ::core::option::Option<Self> {
+                #fsm::__private::serde_json::from_value(value).ok()
             }
         }
     })

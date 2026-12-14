@@ -3,7 +3,7 @@
 
 use surfgram_fsm::{Flow, Fsm};
 
-#[derive(Fsm, Clone, Debug, PartialEq)]
+#[derive(Fsm, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum Registration {
     Name,
     Age { name: String, years: u8 },

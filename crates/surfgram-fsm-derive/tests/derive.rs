@@ -1,6 +1,6 @@
 use surfgram_fsm::Fsm;
 
-#[derive(Fsm, Clone, Debug, PartialEq)]
+#[derive(Fsm, Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 enum S {
     A,
     B { x: i32 },

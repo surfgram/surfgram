@@ -15,7 +15,15 @@ categories = ["api-bindings", "web-programming"]
 surfgram-core = { path = "../surfgram-core", version = "0.1.10", default-features = false }
 surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.1.10" }
 inventory = "0.3"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+redis = { version = "0.27", optional = true, features = ["tokio-comp"] }
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+
+[features]
+default = []
+redis-storage = ["dep:redis"]
+sqlite-storage = ["dep:rusqlite"]
 
 [dev-dependencies]
 surfgram = { path = "../surfgram", features = ["fsm", "testing"] }

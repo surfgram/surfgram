@@ -1,29 +1,7 @@
-//! Finite-state machines.
-//!
-//! ```ignore
-//! use surfgram_fsm::*;
-//!
-//! #[derive(Fsm)]
-//! enum Registration {
-//!     Name,
-//!     Age { name: String },
-//! }
-//!
-//! #[surfgram::on_message("/start")]
-//! async fn start(message: Message, flow: Flow<Registration>) {
-//!     flow.set(Registration::Name).await;
-//! }
-//!
-//! #[on_state(Registration::Age { name })]
-//! async fn age(message: Message, flow: Flow<Registration>) { /* `name` is bound */ }
-//! ```
-//!
-//! Without configuration states live in memory and belong to a user. To change
-//! that, configure the plugin while the bot is built:
-//! `Bot::new(token).plugin(FsmPlugin::new().scope(Scope::ChatUser))`.
-
-use std::any::{Any, TypeId};
+﻿use std::any::{Any, TypeId};
 use std::collections::HashMap;
+#[cfg(feature = "sqlite-storage")]
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use surfgram::{Bot, BoxFuture, Context, FromContext, Plugin, Update};
 
@@ -31,6 +9,27 @@ use surfgram::{Bot, BoxFuture, Context, FromContext, Plugin, Update};
 pub trait Fsm: Sized + Send + Sync + 'static {
     /// A copy of the state (the derive clones the fields of the variant).
     fn duplicate(&self) -> Self;
+
+    /// Stable state-machine name used by serialized storages.
+    fn state_name() -> &'static str
+    where
+        Self: Sized,
+    {
+        std::any::type_name::<Self>()
+    }
+
+    /// JSON encoding for serialized storages (file/redis/custom).
+    fn to_json(&self) -> Option<serde_json::Value> {
+        None
+    }
+
+    /// JSON decoding for serialized storages (file/redis/custom).
+    fn from_json(_value: serde_json::Value) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
 }
 
 /// Who a state belongs to.
@@ -38,6 +37,20 @@ pub trait Fsm: Sized + Send + Sync + 'static {
 pub struct Key {
     pub chat: Option<i64>,
     pub user: i64,
+}
+
+impl Key {
+    #[allow(dead_code)]
+    fn storage_key(&self, name: &str) -> String {
+        format!(
+            "surfgram:fsm:{}:{}:{}",
+            self.chat
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "_".into()),
+            self.user,
+            name
+        )
+    }
 }
 
 /// Which parts of an update identify a conversation.
@@ -94,6 +107,22 @@ pub trait FsmStorage: Send + Sync + 'static {
     fn get(&self, key: Key, state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>>;
     fn set(&self, key: Key, state: TypeId, value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, ()>;
     fn clear(&self, key: Key, state: TypeId) -> BoxFuture<'_, ()>;
+
+    /// JSON path for persistent storages. Return `true` from [`uses_json`](Self::uses_json)
+    /// when implementing these.
+    fn get_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
+        Box::pin(async { None })
+    }
+    fn set_json(&self, _key: Key, _name: &'static str, _value: serde_json::Value) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    fn clear_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    /// Whether this storage uses the JSON path (`to_json`/`from_json`) instead of in-memory `Any`.
+    fn uses_json(&self) -> bool {
+        false
+    }
 }
 
 /// States in memory (lost on restart).
@@ -132,6 +161,160 @@ impl FsmStorage for MemoryStorage {
     }
 }
 
+/// SQLite-backed JSON storage (persistent, local).
+///
+/// Requires the sqlite-storage feature. Stores states as JSON strings in SQLite.
+/// Requires Fsm::to_json/from_json to be implemented (or generated) for the state type.
+#[cfg(feature = "sqlite-storage")]
+#[derive(Clone, Debug)]
+pub struct SqliteStorage {
+    path: PathBuf,
+}
+
+#[cfg(feature = "sqlite-storage")]
+impl SqliteStorage {
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        let this = Self { path: path.into() };
+        let _ = this.init();
+        this
+    }
+
+    fn init(&self) -> Result<(), rusqlite::Error> {
+        if let Some(parent) = self.path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let conn = rusqlite::Connection::open(&self.path)?;
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS surfgram_fsm (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );",
+        )?;
+        Ok(())
+    }
+}
+
+#[cfg(feature = "sqlite-storage")]
+impl FsmStorage for SqliteStorage {
+    fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
+        Box::pin(async { None })
+    }
+    fn set(&self, _key: Key, _state: TypeId, _value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    fn clear(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    fn uses_json(&self) -> bool {
+        true
+    }
+    fn get_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
+        let path_key = key.storage_key(name);
+        let path = self.path.clone();
+        Box::pin(async move {
+            let conn = rusqlite::Connection::open(path).ok()?;
+            let mut stmt = conn.prepare("SELECT value FROM surfgram_fsm WHERE key = ?1").ok()?;
+            let raw: Option<String> = stmt.query_row([path_key], |row| row.get(0)).ok();
+            raw.and_then(|s| serde_json::from_str(&s).ok())
+        })
+    }
+    fn set_json(&self, key: Key, name: &'static str, value: serde_json::Value) -> BoxFuture<'_, ()> {
+        let path_key = key.storage_key(name);
+        let path = self.path.clone();
+        Box::pin(async move {
+            let Ok(conn) = rusqlite::Connection::open(path) else { return; };
+            let Ok(raw) = serde_json::to_string(&value) else { return; };
+            let _ = conn.execute(
+                "INSERT INTO surfgram_fsm(key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (path_key, raw),
+            );
+        })
+    }
+    fn clear_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, ()> {
+        let path_key = key.storage_key(name);
+        let path = self.path.clone();
+        Box::pin(async move {
+            let Ok(conn) = rusqlite::Connection::open(path) else { return; };
+            let _ = conn.execute("DELETE FROM surfgram_fsm WHERE key = ?1", [path_key]);
+        })
+    }
+}
+
+/// Redis-backed JSON storage (persistent, shared).
+///
+/// Requires the `redis-storage` feature. Stores states as JSON strings in Redis.
+/// Requires `Fsm::to_json/from_json` to be implemented (or generated) for the state type.
+#[cfg(feature = "redis-storage")]
+#[derive(Clone)]
+pub struct RedisStorage {
+    client: redis::Client,
+    prefix: String,
+}
+
+#[cfg(feature = "redis-storage")]
+impl RedisStorage {
+    pub fn new(client: redis::Client) -> Self {
+        Self {
+            client,
+            prefix: "surfgram:fsm".to_string(),
+        }
+    }
+
+    pub fn from_url(url: impl AsRef<str>) -> Result<Self, redis::RedisError> {
+        Ok(Self::new(redis::Client::open(url.as_ref())?))
+    }
+
+    pub fn prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.prefix = prefix.into();
+        self
+    }
+
+    fn redis_key(&self, key: Key, name: &str) -> String {
+        format!("{}:{}:{}:{}", self.prefix, key.chat.map(|v| v.to_string()).unwrap_or_else(|| "_".into()), key.user, name)
+    }
+}
+
+#[cfg(feature = "redis-storage")]
+impl FsmStorage for RedisStorage {
+    fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
+        Box::pin(async { None })
+    }
+    fn set(&self, _key: Key, _state: TypeId, _value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    fn clear(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+    fn uses_json(&self) -> bool { true }
+    fn get_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
+        let client = self.client.clone();
+        let redis_key = self.redis_key(key, name);
+        Box::pin(async move {
+            let mut conn = client.get_multiplexed_async_connection().await.ok()?;
+            let raw: Option<String> = redis::cmd("GET").arg(&redis_key).query_async(&mut conn).await.ok()?;
+            raw.and_then(|s| serde_json::from_str(&s).ok())
+        })
+    }
+    fn set_json(&self, key: Key, name: &'static str, value: serde_json::Value) -> BoxFuture<'_, ()> {
+        let client = self.client.clone();
+        let redis_key = self.redis_key(key, name);
+        Box::pin(async move {
+            let Ok(mut conn) = client.get_multiplexed_async_connection().await else { return; };
+            let Ok(raw) = serde_json::to_string(&value) else { return; };
+            let _: Result<(), _> = redis::cmd("SET").arg(&redis_key).arg(raw).query_async(&mut conn).await;
+        })
+    }
+    fn clear_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, ()> {
+        let client = self.client.clone();
+        let redis_key = self.redis_key(key, name);
+        Box::pin(async move {
+            let Ok(mut conn) = client.get_multiplexed_async_connection().await else { return; };
+            let _: Result<(), _> = redis::cmd("DEL").arg(&redis_key).query_async(&mut conn).await;
+        })
+    }
+}
+
 /// What the plugin stores in the bot's extensions.
 struct Config {
     storage: Arc<dyn FsmStorage>,
@@ -160,6 +343,25 @@ impl FsmPlugin {
             storage: Arc::new(MemoryStorage::default()),
             scope: Scope::default(),
         }
+    }
+
+    pub fn memory(self) -> Self {
+        self.storage(MemoryStorage::default())
+    }
+
+    #[cfg(feature = "sqlite-storage")]
+    pub fn sqlite(self, path: impl Into<PathBuf>) -> Self {
+        self.storage(SqliteStorage::new(path))
+    }
+
+    #[cfg(feature = "redis-storage")]
+    pub fn redis(self, client: redis::Client) -> Self {
+        self.storage(RedisStorage::new(client))
+    }
+
+    #[cfg(feature = "redis-storage")]
+    pub fn redis_url(self, url: impl AsRef<str>) -> Result<Self, redis::RedisError> {
+        Ok(self.storage(RedisStorage::from_url(url)?))
     }
 
     pub fn storage(mut self, storage: impl FsmStorage) -> Self {
@@ -212,6 +414,12 @@ impl<S: Fsm> Flow<S> {
     }
 
     pub async fn set(&self, state: S) {
+        if self.storage.uses_json() {
+            if let Some(value) = state.to_json() {
+                self.storage.set_json(self.key, S::state_name(), value).await;
+            }
+            return;
+        }
         self.storage
             .set(self.key, TypeId::of::<S>(), Arc::new(state))
             .await;
@@ -219,6 +427,10 @@ impl<S: Fsm> Flow<S> {
 
     /// Leaves the state machine.
     pub async fn clear(&self) {
+        if self.storage.uses_json() {
+            self.storage.clear_json(self.key, S::state_name()).await;
+            return;
+        }
         self.storage.clear(self.key, TypeId::of::<S>()).await;
     }
 }
@@ -228,11 +440,20 @@ impl<S: Fsm> FromContext for Flow<S> {
         Box::pin(async move {
             let config = ctx.extensions().get_or_insert_with(Config::default);
             let key = config.scope.key(ctx.update())?;
-            let current = config
-                .storage
-                .get(key, TypeId::of::<S>())
-                .await
-                .and_then(|state| state.downcast::<S>().ok());
+            let current = if config.storage.uses_json() {
+                config
+                    .storage
+                    .get_json(key, S::state_name())
+                    .await
+                    .and_then(S::from_json)
+                    .map(Arc::new)
+            } else {
+                config
+                    .storage
+                    .get(key, TypeId::of::<S>())
+                    .await
+                    .and_then(|state| state.downcast::<S>().ok())
+            };
             Some(Flow {
                 storage: config.storage.clone(),
                 key,
