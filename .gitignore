@@ -1,5 +1,4 @@
-target
+﻿target
 .vscode*
 .DS_Store
 Cargo.lock
-crates/surfgram-codegen/api.json
