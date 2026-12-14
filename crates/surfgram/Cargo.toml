@@ -8,7 +8,7 @@ repository.workspace = true
 documentation.workspace = true
 authors.workspace = true
 description = "A Telegram Bot API framework with strict typing and proc-macro based handlers"
-readme = "../../README.md"
+readme = "README.md"
 keywords = ["telegram", "bot", "framework", "api", "async"]
 categories = ["api-bindings", "web-programming"]
 

@@ -62,15 +62,15 @@ jobs:
           set -euo pipefail
           crates=(
             surfgram-codegen
-            surfgram-macro-kit
-            surfgram-derive
-            surfgram-core
             surfgram-formatting
             surfgram-callback-codec-derive
-            surfgram-callback-codec
+            surfgram-macro-kit
+            surfgram-derive
             surfgram-fsm-derive
-            surfgram-fsm
             surfgram-middleware-derive
+            surfgram-core
+            surfgram-callback-codec
+            surfgram-fsm
             surfgram-middleware
             surfgram-testing
             surfgram
