@@ -480,13 +480,12 @@ fn is_plugin_extractor(ty: &Type) -> bool {
     let Some(seg) = p.path.segments.last() else {
         return false;
     };
-    if matches!(
-        seg.ident.to_string().as_str(),
-        "Bot" | "Path" | "Option" | "Result"
-    ) {
+    if !matches!(seg.arguments, PathArguments::AngleBracketed(_)) {
         return false;
     }
-    matches!(seg.arguments, PathArguments::AngleBracketed(_))
+    // Only known generic plugin extractors go through FromContext.
+    // Generic user state (e.g. Arc<T>) must stay on the FromState path.
+    matches!(seg.ident.to_string().as_str(), "Flow")
 }
 
 fn expand_ctx(
