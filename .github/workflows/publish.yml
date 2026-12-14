@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     branches: [rust]
+  workflow_dispatch:
+    inputs:
+      publish_only:
+        description: "Skip version bump and only publish current versions"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,12 +29,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Configure git
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Bump patch version
         id: bump
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -47,6 +55,7 @@ jobs:
           echo "Bumped $old -> $new"
 
       - name: Commit and push
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -79,8 +88,9 @@ jobs:
           publish_with_retry() {
             local crate="$1"
             local attempt=1
-            while [ "$attempt" -le 5 ]; do
-              echo "Publishing $crate (attempt $attempt)..."
+            local max_attempts=3
+            while [ "$attempt" -le "$max_attempts" ]; do
+              echo "Publishing $crate (attempt $attempt/$max_attempts)..."
               if out=$(cargo publish -p "$crate" 2>&1); then
                 echo "$out"
                 return 0
@@ -91,19 +101,23 @@ jobs:
                 return 0
               fi
               if echo "$out" | grep -qi "Too Many Requests\|status 429"; then
-                echo "Rate limited, waiting 10 minutes before retry..."
-                sleep 600
+                if [ "$attempt" -lt "$max_attempts" ]; then
+                  echo "Rate limited by crates.io, waiting 120s then retrying..."
+                  sleep 120
+                else
+                  echo "Still rate limited. Re-run workflow_dispatch after the crates.io limit window."
+                  return 1
+                fi
               else
                 echo "Publish failed for $crate"
                 return 1
               fi
               attempt=$((attempt + 1))
             done
-            echo "Giving up on $crate after retries"
             return 1
           }
 
           for c in "${crates[@]}"; do
             publish_with_retry "$c"
-            sleep 30
+            sleep 20
           done
