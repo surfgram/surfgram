@@ -52,6 +52,7 @@ fn resolve_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
 
 fn bundled_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("api.json");
+    println!("cargo:rerun-if-changed={}", bundled.display());
     if valid_schema(&bundled) {
         let path = out_dir.join("api.json");
         let bytes = fs::read(&bundled)?;
