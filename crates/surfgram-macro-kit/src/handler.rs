@@ -270,7 +270,10 @@ impl HandlerBuilder {
                         }
                     )*
                     ::core::option::Option::Some(::std::boxed::Box::pin(async move {
-                        let _ = #name(payload, #(#vars),*).await;
+                        #krate::__private::__surfgram_log_handler_result(
+                            ::core::stringify!(#name),
+                            #name(payload, #(#vars),*).await,
+                        );
                     }) as #krate::HandlerFuture)
                 })
             }

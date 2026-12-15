@@ -39,4 +39,24 @@ pub mod __private {
     pub use inventory;
     pub use tokio;
     pub use tracing;
+
+    pub fn __surfgram_log_handler_result<T: __HandlerResult>(name: &str, result: T) {
+        result.__surfgram_log(name);
+    }
+
+    pub trait __HandlerResult {
+        fn __surfgram_log(self, name: &str);
+    }
+
+    impl __HandlerResult for () {
+        fn __surfgram_log(self, _name: &str) {}
+    }
+
+    impl<E: ::std::fmt::Display> __HandlerResult for ::core::result::Result<(), E> {
+        fn __surfgram_log(self, name: &str) {
+            if let Err(error) = self {
+                tracing::error!(handler = %name, error = %error, "handler failed");
+            }
+        }
+    }
 }

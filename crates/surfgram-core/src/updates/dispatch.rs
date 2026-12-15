@@ -135,7 +135,7 @@ struct CompletionGuard {
 
 impl Drop for CompletionGuard {
     fn drop(&mut self) {
-        self.inner.notify.notify_one();
+        self.inner.notify.notify_waiters();
     }
 }
 

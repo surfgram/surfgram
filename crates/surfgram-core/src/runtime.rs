@@ -225,6 +225,9 @@ impl<T: Clone + Send + Sync + 'static> FromState for T {
                 return Some(v.clone());
             }
         }
+        if let Some(v) = ctx.extensions().get::<T>() {
+            return Some((*v).clone());
+        }
         ctx.state.get::<T>()
     }
 }
