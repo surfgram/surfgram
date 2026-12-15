@@ -71,11 +71,23 @@ impl Bot {
         dispatcher.shutdown().await
     }
 
+    /// Returns a reusable dispatcher that applies this bot's runtime limits.
+    ///
+    /// Use this for custom update loops (e.g. your own webhook server) when you
+    /// want a shared concurrency limit across updates.
+    pub fn dispatcher(&self) -> Arc<Dispatcher> {
+        struct SharedDispatcher(Arc<Dispatcher>);
+        self.extensions()
+            .get_or_insert_with(|| SharedDispatcher(Dispatcher::new(&self.config)))
+            .0
+            .clone()
+    }
+
     /// Processes one update without waiting. Await [`DispatchHandle::join`] to drain.
     ///
-    /// This is useful for tests and for custom webhook servers.
+    /// This uses a reusable per-bot dispatcher so runtime limits apply across calls.
     pub async fn dispatch(&self, update: Update) -> DispatchHandle {
-        let dispatcher = Dispatcher::new(&self.config);
+        let dispatcher = self.dispatcher();
         dispatcher.clone().spawn_update(update, self.clone()).await;
         DispatchHandle::new(dispatcher)
     }
