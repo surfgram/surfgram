@@ -341,7 +341,7 @@ mod tests {
         let mut ctx = Context::for_dispatch(plain_update(1), bot, State::new());
         let flow = plugin.before_update(&mut ctx).await;
         assert!(matches!(flow, PluginFlow::Continue));
-        assert!(ctx.injected.get(&TypeId::of::<Album>()).is_none());
+        assert!(!ctx.injected.contains_key(&TypeId::of::<Album>()));
     }
 
     #[tokio::test]
@@ -393,7 +393,7 @@ mod tests {
             let mut ctx =
                 Context::for_dispatch(msg_update(1, "g2", 10, Some("cap")), b1, State::new());
             let flow = p1.before_update(&mut ctx).await;
-            (flow, ctx.injected.get(&TypeId::of::<Album>()).is_some())
+            (flow, ctx.injected.contains_key(&TypeId::of::<Album>()))
         });
 
         // Give first part time to register.
