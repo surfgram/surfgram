@@ -12,8 +12,8 @@ keywords = ["telegram", "bot", "fsm", "state-machine"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.2.1", default-features = false }
-surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.2.1" }
+surfgram-core = { path = "../surfgram-core", version = "0.2.2", default-features = false }
+surfgram-fsm-derive = { path = "../surfgram-fsm-derive", version = "0.2.2" }
 inventory = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -28,5 +28,5 @@ redis-storage = ["dep:redis"]
 sqlite-storage = ["dep:rusqlite"]
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", version = "0.2.1", features = ["fsm", "testing"] }
+surfgram = { path = "../surfgram", version = "0.2.2", features = ["fsm", "testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

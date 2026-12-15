@@ -12,10 +12,10 @@ keywords = ["telegram", "bot", "middleware", "plugin"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.2.1", default-features = false }
-surfgram-middleware-derive = { path = "../surfgram-middleware-derive", version = "0.2.1" }
+surfgram-core = { path = "../surfgram-core", version = "0.2.2", default-features = false }
+surfgram-middleware-derive = { path = "../surfgram-middleware-derive", version = "0.2.2" }
 inventory = "0.3"
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", version = "0.2.1", features = ["middleware", "testing"] }
+surfgram = { path = "../surfgram", version = "0.2.2", features = ["middleware", "testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
