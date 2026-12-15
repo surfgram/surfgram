@@ -649,7 +649,7 @@ if ARGV[1] == '0' then
   if cur ~= false then return redis.error_reply('fsm state changed concurrently') end
 else
   if cur == false then return redis.error_reply('fsm state changed concurrently') end
-  if cjson.encode(cjson.decode(cur)) ~= cjson.encode(cjson.decode(ARGV[2])) then
+  if cur ~= ARGV[2] then
     return redis.error_reply('fsm state changed concurrently')
   end
 end
