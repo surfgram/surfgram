@@ -25,15 +25,15 @@ stream = ["dep:surfgram-stream"]
 testing = ["dep:surfgram-testing"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.24", default-features = false }
-surfgram-fsm = { path = "../surfgram-fsm", version = "0.1.24", optional = true }
-surfgram-middleware = { path = "../surfgram-middleware", version = "0.1.24", optional = true }
-surfgram-callback-codec = { path = "../surfgram-callback-codec", version = "0.1.24", optional = true }
-surfgram-deeplink = { path = "../surfgram-deeplink", version = "0.1.24", optional = true }
-surfgram-cache = { path = "../surfgram-cache", version = "0.1.24", optional = true }
-surfgram-albums = { path = "../surfgram-albums", version = "0.1.24", optional = true }
-surfgram-stream = { path = "../surfgram-stream", version = "0.1.24", optional = true }
-surfgram-testing = { path = "../surfgram-testing", version = "0.1.24", optional = true }
+surfgram-core = { path = "../surfgram-core", version = "0.1.25", default-features = false }
+surfgram-fsm = { path = "../surfgram-fsm", version = "0.1.25", optional = true }
+surfgram-middleware = { path = "../surfgram-middleware", version = "0.1.25", optional = true }
+surfgram-callback-codec = { path = "../surfgram-callback-codec", version = "0.1.25", optional = true }
+surfgram-deeplink = { path = "../surfgram-deeplink", version = "0.1.25", optional = true }
+surfgram-cache = { path = "../surfgram-cache", version = "0.1.25", optional = true }
+surfgram-albums = { path = "../surfgram-albums", version = "0.1.25", optional = true }
+surfgram-stream = { path = "../surfgram-stream", version = "0.1.25", optional = true }
+surfgram-testing = { path = "../surfgram-testing", version = "0.1.25", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
