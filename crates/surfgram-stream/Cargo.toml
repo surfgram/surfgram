@@ -12,5 +12,5 @@ keywords = ["telegram", "bot", "stream", "draft", "plugin"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.38", default-features = false }
+surfgram-core = { path = "../surfgram-core", version = "0.1.39", default-features = false }
 tokio = { version = "1", features = ["time", "sync"] }
