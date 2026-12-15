@@ -11,6 +11,8 @@ pub enum DeepLinkError {
     InvalidCharacter(char),
     /// Value contains an unsupported admin permission name.
     InvalidPermission(String),
+    /// Bot/app name is invalid.
+    InvalidName,
 }
 
 impl fmt::Display for DeepLinkError {
@@ -24,6 +26,7 @@ impl fmt::Display for DeepLinkError {
             Self::InvalidPermission(name) => {
                 write!(f, "deep link admin permission is invalid: {name}")
             }
+            Self::InvalidName => f.write_str("deep link bot/app name is invalid"),
         }
     }
 }
@@ -32,24 +35,32 @@ impl std::error::Error for DeepLinkError {}
 
 /// Validates a Telegram deep link parameter (`A-Z`, `a-z`, `0-9`, `_`, `-`, max 64 chars).
 pub fn validate_param(param: &str) -> Result<(), DeepLinkError> {
-    validate_component(param)
+    if param.is_empty() {
+        return Err(DeepLinkError::Empty);
+    }
+    if param.len() > 64 {
+        return Err(DeepLinkError::TooLong);
+    }
+    if let Some(ch) = param
+        .chars()
+        .find(|ch| !(ch.is_ascii_alphanumeric() || *ch == '_' || *ch == '-'))
+    {
+        return Err(DeepLinkError::InvalidCharacter(ch));
+    }
+    Ok(())
 }
 
 /// Validates a Telegram username/app short name component.
 pub fn validate_name(name: &str) -> Result<(), DeepLinkError> {
-    validate_component(name)
-}
-
-fn validate_component(value: &str) -> Result<(), DeepLinkError> {
-    if value.is_empty() {
+    if name.is_empty() {
         return Err(DeepLinkError::Empty);
     }
-    if value.len() > 64 {
-        return Err(DeepLinkError::TooLong);
+    if name.len() > 32 {
+        return Err(DeepLinkError::InvalidName);
     }
-    if let Some(ch) = value
+    if let Some(ch) = name
         .chars()
-        .find(|ch| !(ch.is_ascii_alphanumeric() || *ch == '_' || *ch == '-'))
+        .find(|ch| !(ch.is_ascii_alphanumeric() || *ch == '_'))
     {
         return Err(DeepLinkError::InvalidCharacter(ch));
     }

@@ -230,9 +230,7 @@ impl Markdown {
             if index > 0 {
                 out.push('\n');
             }
-            if !line.is_empty() {
-                out.push('>');
-            }
+            out.push('>');
             out.push_str(line);
         }
         Self { out }
@@ -254,7 +252,7 @@ impl Markdown {
             }
             if index == 0 {
                 block.push_str("**>");
-            } else if !line.is_empty() {
+            } else {
                 block.push('>');
             }
             block.push_str(line);

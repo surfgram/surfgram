@@ -30,8 +30,13 @@ pub fn write_files(dir: &Path, files: &[GeneratedFile]) -> Result<(), String> {
     fs::create_dir_all(parent)
         .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
     let tmp = dir.with_extension("tmp-codegen");
+    let backup = dir.with_extension("bak-codegen");
     if tmp.exists() {
         fs::remove_dir_all(&tmp).map_err(|e| format!("failed to clean {}: {e}", tmp.display()))?;
+    }
+    if backup.exists() {
+        fs::remove_dir_all(&backup)
+            .map_err(|e| format!("failed to clean {}: {e}", backup.display()))?;
     }
     for (rel, text) in &rendered {
         let path = tmp.join(rel);
@@ -41,24 +46,51 @@ pub fn write_files(dir: &Path, files: &[GeneratedFile]) -> Result<(), String> {
         fs::write(&path, text).map_err(|e| format!("failed to write {}: {e}", path.display()))?;
     }
 
-    if dir.exists() {
-        fs::remove_dir_all(dir).map_err(|e| format!("failed to clean {}: {e}", dir.display()))?;
+    let had_existing = dir.exists();
+    if had_existing {
+        fs::rename(dir, &backup).map_err(|e| format!("failed to backup {}: {e}", dir.display()))?;
     }
-    fs::rename(&tmp, dir).or_else(|_| {
-        // Fallback for cross-device moves.
-        fs::create_dir_all(dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
-        for (rel, text) in &rendered {
-            let path = dir.join(rel);
-            if let Some(p) = path.parent() {
-                fs::create_dir_all(p)
-                    .map_err(|e| format!("failed to create {}: {e}", p.display()))?;
+    match fs::rename(&tmp, dir) {
+        Ok(()) => {
+            if had_existing {
+                let _ = fs::remove_dir_all(&backup);
             }
-            fs::write(&path, text)
-                .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+            Ok(())
         }
-        let _ = fs::remove_dir_all(&tmp);
-        Ok(())
-    })
+        Err(rename_err) => {
+            if let Err(e) = fs::create_dir_all(dir) {
+                if had_existing {
+                    let _ = fs::rename(&backup, dir);
+                }
+                return Err(format!("failed to create {}: {e}", dir.display()));
+            }
+            for (rel, text) in &rendered {
+                let path = dir.join(rel);
+                if let Some(p) = path.parent() {
+                    if let Err(e) = fs::create_dir_all(p) {
+                        let _ = fs::remove_dir_all(dir);
+                        if had_existing {
+                            let _ = fs::rename(&backup, dir);
+                        }
+                        return Err(format!("failed to create {}: {e}", p.display()));
+                    }
+                }
+                if let Err(e) = fs::write(&path, text) {
+                    let _ = fs::remove_dir_all(dir);
+                    if had_existing {
+                        let _ = fs::rename(&backup, dir);
+                    }
+                    return Err(format!("failed to write {}: {e}", path.display()));
+                }
+            }
+            let _ = fs::remove_dir_all(&tmp);
+            if had_existing {
+                let _ = fs::remove_dir_all(&backup);
+            }
+            let _ = rename_err;
+            Ok(())
+        }
+    }
 }
 
 pub fn write_api_root(out_dir: &Path, api_dir: &Path) -> Result<(), String> {
@@ -76,5 +108,12 @@ pub fn write_api_root(out_dir: &Path, api_dir: &Path) -> Result<(), String> {
     }
 
     let target = out_dir.join("api.rs");
-    fs::write(&target, text).map_err(|e| format!("failed to write {}: {e}", target.display()))
+    let tmp = target.with_extension("rs.tmp");
+    fs::write(&tmp, &text).map_err(|e| format!("failed to write {}: {e}", tmp.display()))?;
+    fs::rename(&tmp, &target).or_else(|_| {
+        fs::write(&target, &text)
+            .map_err(|e| format!("failed to write {}: {e}", target.display()))?;
+        let _ = fs::remove_file(&tmp);
+        Ok(())
+    })
 }

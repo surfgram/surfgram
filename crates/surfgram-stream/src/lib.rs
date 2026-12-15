@@ -1,4 +1,4 @@
-﻿//! Streaming draft responses for surfgram.
+//! Streaming draft responses for surfgram.
 //!
 //! Telegram drafts are ephemeral previews while a message is being generated.
 //! You must send a final message at the end to persist it.
@@ -88,6 +88,17 @@ impl TextDraftStream {
         if self.text.is_empty() {
             return Ok(());
         }
+        if self
+            .draft_id
+            .parse::<i64>()
+            .ok()
+            .filter(|v| *v != 0)
+            .is_none()
+        {
+            return Err(surfgram::Error::Transport(
+                "draft_id must be a non-zero integer".to_string(),
+            ));
+        }
         if !force {
             if let Some(last) = self.last_sent {
                 if last.elapsed() < self.min_interval {
@@ -95,18 +106,17 @@ impl TextDraftStream {
                 }
             }
         }
-        // Draft is best-effort preview; final message is sent by finish().
-        let _ = self
-            .message
+        self.message
             .send_message_draft(self.draft_id.clone())
             .text(self.text.clone())
-            .await;
+            .await?;
         self.last_sent = Some(Instant::now());
         Ok(())
     }
 
     /// Sends the final persistent message (Telegram requires a normal send at the end).
     pub async fn finish(mut self) -> Result<Message, surfgram::Error> {
+        // Draft preview is best-effort; the final message must still be sent.
         let _ = self.flush(true).await;
         let msg = self.message.send_message(self.text.clone()).await?;
         Ok(msg)
