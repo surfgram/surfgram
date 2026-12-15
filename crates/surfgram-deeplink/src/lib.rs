@@ -50,12 +50,27 @@ pub fn validate_param(param: &str) -> Result<(), DeepLinkError> {
     Ok(())
 }
 
+/// Validates a Telegram bot username component.
+pub fn validate_bot_username(name: &str) -> Result<(), DeepLinkError> {
+    validate_name_component(name, 5)
+}
+
+/// Validates a Telegram mini app short name component.
+pub fn validate_app_name(name: &str) -> Result<(), DeepLinkError> {
+    validate_name_component(name, 1)
+}
+
 /// Validates a Telegram username/app short name component.
 pub fn validate_name(name: &str) -> Result<(), DeepLinkError> {
+    // Backward-compatible: bot usernames require min length 5.
+    validate_bot_username(name)
+}
+
+fn validate_name_component(name: &str, min_len: usize) -> Result<(), DeepLinkError> {
     if name.is_empty() {
         return Err(DeepLinkError::Empty);
     }
-    if name.len() > 32 {
+    if name.len() < min_len || name.len() > 32 {
         return Err(DeepLinkError::InvalidName);
     }
     if let Some(ch) = name
@@ -71,12 +86,27 @@ fn validate_permissions(permissions: &str) -> Result<(), DeepLinkError> {
     if permissions.is_empty() {
         return Ok(());
     }
+    const ALLOWED: &[&str] = &[
+        "change_info",
+        "post_messages",
+        "edit_messages",
+        "delete_messages",
+        "restrict_members",
+        "invite_users",
+        "pin_messages",
+        "manage_topics",
+        "promote_members",
+        "manage_video_chats",
+        "anonymous",
+        "manage_chat",
+        "post_stories",
+        "edit_stories",
+        "delete_stories",
+        "manage_direct_messages",
+        "manage_tags",
+    ];
     for name in permissions.split('+') {
-        if name.is_empty()
-            || !name
-                .chars()
-                .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
-        {
+        if name.is_empty() || !ALLOWED.contains(&name) {
             return Err(DeepLinkError::InvalidPermission(name.to_string()));
         }
     }
@@ -130,7 +160,7 @@ impl DeepLink {
     }
 
     fn bot_name(&self) -> Result<&str, DeepLinkError> {
-        validate_name(&self.bot)?;
+        validate_bot_username(&self.bot)?;
         Ok(&self.bot)
     }
 
@@ -174,7 +204,7 @@ impl DeepLink {
 
     /// `https://t.me/<bot>/<app>?startapp=<param>`
     pub fn start_app_link(&self, app: &str, param: &str) -> Result<String, DeepLinkError> {
-        validate_name(app)?;
+        validate_app_name(app)?;
         validate_param(param)?;
         Ok(format!(
             "https://t.me/{}/{}?startapp={param}",
