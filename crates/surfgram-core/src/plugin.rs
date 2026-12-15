@@ -149,7 +149,8 @@ inventory::collect!(CompileTimePlugin);
 
 /// Installs every plugin whose crate was linked.
 pub(crate) fn install_compile_time(bot: &Bot) {
-    let mut plugins: Vec<&CompileTimePlugin> = inventory::iter::<CompileTimePlugin>.into_iter().collect();
+    let mut plugins: Vec<&CompileTimePlugin> =
+        inventory::iter::<CompileTimePlugin>.into_iter().collect();
     plugins.sort_by_key(|p| (p.order, p.name));
     for plugin in plugins {
         (plugin.install)(bot);
