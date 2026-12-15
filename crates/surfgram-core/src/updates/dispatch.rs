@@ -465,7 +465,10 @@ fn resolve_captures(cache: &PathCache, handler: &Handler) -> Option<Captures> {
             Some(Captures::empty())
         }
         None => {
-            cache.find(handler.trigger)?;
+            let value = cache.get_exact(handler.trigger)?;
+            if value.is_null() {
+                return None;
+            }
             Some(Captures::empty())
         }
     }
