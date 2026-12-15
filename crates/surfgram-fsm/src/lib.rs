@@ -8,7 +8,7 @@
 //!
 //! Storages:
 //! - [`MemoryStorage`] (default, in-memory)
-//! - [`FileStorage`] (JSON file, persistent)
+//! - [`SqliteStorage`] (SQLite, persistent, feature `sqlite-storage`)
 //! - [`RedisStorage`] (Redis, persistent, feature `redis-storage`)
 
 extern crate self as surfgram_fsm;
