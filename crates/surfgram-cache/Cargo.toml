@@ -13,9 +13,9 @@ keywords = ["telegram", "bot", "cache"]
 categories = ["api-bindings", "caching"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.23", default-features = false }
+surfgram-core = { path = "../surfgram-core", version = "0.1.24", default-features = false }
 inventory = "0.3"
 
 [dev-dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.23", default-features = false }
+surfgram-core = { path = "../surfgram-core", version = "0.1.24", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
