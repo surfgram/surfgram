@@ -116,3 +116,34 @@ async fn memory_storage_isolated_by_key_and_type() {
     assert_eq!(*a, MyState::A);
     assert_eq!(*b, MyState::B(9));
 }
+
+#[tokio::test]
+async fn memory_storage_concurrent_writes_do_not_panic() {
+    let storage = Arc::new(MemoryStorage::default());
+    let key = Key {
+        chat: Some(1),
+        user: 1,
+    };
+    let ty = TypeId::of::<MyState>();
+    let mut handles = Vec::new();
+    for i in 0..20_i64 {
+        let storage = storage.clone();
+        handles.push(tokio::spawn(async move {
+            storage.set(key, ty, Arc::new(MyState::B(i))).await.unwrap();
+        }));
+    }
+    for h in handles {
+        h.await.unwrap();
+    }
+    let got = storage
+        .get(key, ty)
+        .await
+        .unwrap()
+        .unwrap()
+        .downcast::<MyState>()
+        .unwrap();
+    match *got {
+        MyState::B(v) => assert!((0..20).contains(&v)),
+        _ => panic!("unexpected state"),
+    }
+}
