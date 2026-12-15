@@ -291,3 +291,125 @@ fn install_default_albums(bot: &Bot) {
 inventory::submit! {
     surfgram::CompileTimePlugin::new("albums", install_default_albums)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use surfgram::{State, Update};
+
+    fn msg_update(update_id: i64, media_group_id: &str, message_id: i64, caption: Option<&str>) -> Update {
+        let mut value = json!({
+            "update_id": update_id,
+            "message": {
+                "message_id": message_id,
+                "date": 1,
+                "chat": {"id": 100, "type": "private"},
+                "from": {"id": 1, "is_bot": false, "first_name": "u"},
+                "media_group_id": media_group_id,
+                "photo": [{"file_id": format!("f{message_id}"), "file_unique_id": format!("u{message_id}"), "width": 1, "height": 1}]
+            }
+        });
+        if let Some(caption) = caption {
+            value["message"]["caption"] = json!(caption);
+        }
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn plain_update(update_id: i64) -> Update {
+        serde_json::from_value(json!({
+            "update_id": update_id,
+            "message": {
+                "message_id": 1,
+                "date": 1,
+                "chat": {"id": 100, "type": "private"},
+                "text": "hi"
+            }
+        })).unwrap()
+    }
+
+    #[tokio::test]
+    async fn passes_non_album_message() {
+        let plugin = AlbumsPlugin::new().latency(Duration::from_millis(10));
+        let bot = Bot::new("123:TEST");
+        let mut ctx = Context::for_dispatch(plain_update(1), bot, State::new());
+        let flow = plugin.before_update(&mut ctx).await;
+        assert!(matches!(flow, PluginFlow::Continue));
+        assert!(ctx.injected.get(&TypeId::of::<Album>()).is_none());
+    }
+
+    #[tokio::test]
+    async fn collects_album_and_injects_once() {
+        let plugin = Arc::new(AlbumsPlugin::new().latency(Duration::from_millis(30)));
+        let bot = Bot::new("123:TEST");
+
+        let p1 = plugin.clone();
+        let b1 = bot.clone();
+        let h1 = tokio::spawn(async move {
+            let mut ctx = Context::for_dispatch(msg_update(1, "g1", 10, Some("cap")), b1, State::new());
+            p1.before_update(&mut ctx).await
+        });
+
+        let p2 = plugin.clone();
+        let b2 = bot.clone();
+        let h2 = tokio::spawn(async move {
+            let mut ctx = Context::for_dispatch(msg_update(2, "g1", 11, None), b2, State::new());
+            p2.before_update(&mut ctx).await
+        });
+
+        let (r1, r2) = tokio::join!(h1, h2);
+        let f1 = r1.unwrap();
+        let f2 = r2.unwrap();
+
+        // One should be blocked (superseded), one should continue with injected album.
+        let mut continued = Vec::new();
+        for f in [f1, f2] {
+            match f {
+                PluginFlow::Block => {}
+                PluginFlow::Continue => continued.push(()),
+            }
+        }
+        // Can't inspect ctx from spawned tasks; test via a fresh direct run below.
+        assert_eq!(continued.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn injected_album_contains_messages() {
+        let plugin = AlbumsPlugin::new().latency(Duration::from_millis(20));
+        let bot = Bot::new("123:TEST");
+
+        // First part in background (will be blocked when second arrives).
+        let p = Arc::new(plugin);
+        let p1 = p.clone();
+        let b1 = bot.clone();
+        let h1 = tokio::spawn(async move {
+            let mut ctx = Context::for_dispatch(msg_update(1, "g2", 10, Some("cap")), b1, State::new());
+            let flow = p1.before_update(&mut ctx).await;
+            (flow, ctx.injected.get(&TypeId::of::<Album>()).is_some())
+        });
+
+        // Give first part time to register.
+        tokio::time::sleep(Duration::from_millis(5)).await;
+
+        let mut ctx2 = Context::for_dispatch(msg_update(2, "g2", 11, None), bot.clone(), State::new());
+        let flow2 = p.before_update(&mut ctx2).await;
+
+        let (flow1, injected1) = h1.await.unwrap();
+        assert!(matches!(flow1, PluginFlow::Block));
+        assert!(!injected1);
+        assert!(matches!(flow2, PluginFlow::Continue));
+
+        let album = ctx2
+            .injected
+            .get(&TypeId::of::<Album>())
+            .and_then(|v| v.downcast_ref::<Album>())
+            .unwrap();
+        assert_eq!(album.media_group_id(), "g2");
+        assert_eq!(album.len(), 2);
+        assert_eq!(album.caption(), Some("cap"));
+        assert_eq!(album.messages()[0].message_id, 10);
+        assert_eq!(album.messages()[1].message_id, 11);
+        assert_eq!(album.photos().len(), 2);
+        assert_eq!(album.media().len(), 2);
+    }
+}
