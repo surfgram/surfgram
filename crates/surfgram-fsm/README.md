@@ -6,7 +6,7 @@ It lets you model dialog state as an enum and run handlers only when the current
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["fsm"] }
+surfgram = { version = "0.2", features = ["fsm"] }
 ```
 
 ```rust

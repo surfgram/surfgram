@@ -6,7 +6,7 @@ It encodes callback payloads into a compact string (and checks Telegram's 64-byt
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["callback-codec"] }
+surfgram = { version = "0.2", features = ["callback-codec"] }
 ```
 
 ```rust

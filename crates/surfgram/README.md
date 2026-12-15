@@ -6,7 +6,7 @@ Re-exports the runtime (`Bot`, types, API methods, handler macros) and exposes p
 
 ```toml
 [dependencies]
-surfgram = "0.1"
+surfgram = "0.2"
 ```
 
 Features:
@@ -20,7 +20,7 @@ Features:
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["fsm", "middleware"] }
+surfgram = { version = "0.2", features = ["fsm", "middleware"] }
 ```
 
 See `docs/` for guides and examples.

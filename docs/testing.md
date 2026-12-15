@@ -4,7 +4,7 @@ Run handlers without Telegram.
 
 ```toml
 [dev-dependencies]
-surfgram = { version = "0.1", features = ["testing"] }
+surfgram = { version = "0.2", features = ["testing"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

@@ -6,7 +6,7 @@ Middleware runs before handlers for an update. It can inject values into handler
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["middleware"] }
+surfgram = { version = "0.2", features = ["middleware"] }
 ```
 
 ```rust

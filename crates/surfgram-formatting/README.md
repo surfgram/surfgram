@@ -10,7 +10,7 @@ Provides builders for:
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["formatting"] }
+surfgram = { version = "0.2", features = ["formatting"] }
 ```
 
 ```rust
