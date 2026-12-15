@@ -375,7 +375,7 @@ fn resolve_captures(cache: &PathCache, handler: &Handler) -> Option<Captures> {
         }
         Some(pattern) => {
             let text = cache.get_exact(handler.trigger)?.as_str()?;
-            if !pattern_matches_simple(text, pattern) {
+            if !crate::plugin::matches_pattern(Some(text), pattern) {
                 return None;
             }
             Some(Captures::empty())
@@ -384,12 +384,5 @@ fn resolve_captures(cache: &PathCache, handler: &Handler) -> Option<Captures> {
             cache.find(handler.trigger)?;
             Some(Captures::empty())
         }
-    }
-}
-
-fn pattern_matches_simple(text: &str, pattern: &str) -> bool {
-    match pattern.strip_suffix('*') {
-        Some(prefix) => text.starts_with(prefix),
-        None => text == pattern,
     }
 }
