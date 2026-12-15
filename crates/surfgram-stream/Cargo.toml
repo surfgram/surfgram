@@ -14,7 +14,3 @@ categories = ["api-bindings", "web-programming"]
 [dependencies]
 surfgram-core = { path = "../surfgram-core", version = "0.1.25", default-features = false }
 tokio = { version = "1", features = ["time", "sync"] }
-
-[dev-dependencies]
-surfgram = { path = "../surfgram", version = "0.1.6", features = ["stream", "testing"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
