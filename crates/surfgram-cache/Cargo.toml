@@ -17,5 +17,6 @@ surfgram-core = { path = "../surfgram-core", version = "0.1.29", default-feature
 inventory = "0.3"
 
 [dev-dependencies]
+serde_json = "1"
 surfgram-core = { path = "../surfgram-core", version = "0.1.29", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
