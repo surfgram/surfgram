@@ -21,19 +21,44 @@ pub fn render(file: &GeneratedFile) -> Result<String, String> {
 }
 
 pub fn write_files(dir: &Path, files: &[GeneratedFile]) -> Result<(), String> {
-    if dir.exists() {
-        fs::remove_dir_all(dir).map_err(|e| format!("failed to clean {}: {e}", dir.display()))?;
-    }
+    let mut rendered: Vec<(std::path::PathBuf, String)> = Vec::with_capacity(files.len());
     for file in files {
-        let text = render(file)?;
-        let path = dir.join(&file.path);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+        rendered.push((file.path.clone(), render(file)?));
+    }
+
+    let parent = dir.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(parent)
+        .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+    let tmp = dir.with_extension("tmp-codegen");
+    if tmp.exists() {
+        fs::remove_dir_all(&tmp).map_err(|e| format!("failed to clean {}: {e}", tmp.display()))?;
+    }
+    for (rel, text) in &rendered {
+        let path = tmp.join(rel);
+        if let Some(p) = path.parent() {
+            fs::create_dir_all(p).map_err(|e| format!("failed to create {}: {e}", p.display()))?;
         }
         fs::write(&path, text).map_err(|e| format!("failed to write {}: {e}", path.display()))?;
     }
-    Ok(())
+
+    if dir.exists() {
+        fs::remove_dir_all(dir).map_err(|e| format!("failed to clean {}: {e}", dir.display()))?;
+    }
+    fs::rename(&tmp, dir).or_else(|_| {
+        // Fallback for cross-device moves.
+        fs::create_dir_all(dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
+        for (rel, text) in &rendered {
+            let path = dir.join(rel);
+            if let Some(p) = path.parent() {
+                fs::create_dir_all(p)
+                    .map_err(|e| format!("failed to create {}: {e}", p.display()))?;
+            }
+            fs::write(&path, text)
+                .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+        }
+        let _ = fs::remove_dir_all(&tmp);
+        Ok(())
+    })
 }
 
 pub fn write_api_root(out_dir: &Path, api_dir: &Path) -> Result<(), String> {
