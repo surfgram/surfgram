@@ -583,6 +583,11 @@ impl Plugin for FsmPlugin {
     }
 }
 
+struct FlowSnapshot {
+    json: Option<Option<serde_json::Value>>,
+    any: Option<Option<Arc<dyn Any + Send + Sync>>>,
+}
+
 /// The current state of the conversation, and the way to change it.
 /// Ask for it in a handler: `flow: Flow<Registration>`.
 pub struct Flow<S: Fsm> {
@@ -591,8 +596,7 @@ pub struct Flow<S: Fsm> {
     name: &'static str,
     lock: KeyLock,
     current: Option<Arc<S>>,
-    observed_json: Option<Option<serde_json::Value>>,
-    observed_any: Option<Option<Arc<dyn Any + Send + Sync>>>,
+    observed: Mutex<FlowSnapshot>,
     load_error: Option<String>,
 }
 
@@ -631,7 +635,13 @@ impl<S: Fsm> Flow<S> {
     pub async fn try_set(&self, state: S) -> Result<(), String> {
         let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
-            let expected = self.observed_json.clone().unwrap_or(None);
+            let expected = self
+                .observed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .json
+                .clone()
+                .unwrap_or(None);
             let actual = self.storage.get_json(self.key, self.name).await?;
             if actual != expected {
                 return Err("fsm state changed concurrently".to_string());
@@ -639,9 +649,19 @@ impl<S: Fsm> Flow<S> {
             let value = state
                 .to_json()
                 .ok_or_else(|| "fsm state serialization returned None".to_string())?;
-            self.storage.set_json(self.key, self.name, value).await
+            self.storage
+                .set_json(self.key, self.name, value.clone())
+                .await?;
+            self.observed.lock().unwrap_or_else(|e| e.into_inner()).json = Some(Some(value));
+            Ok(())
         } else {
-            let expected = self.observed_any.clone().unwrap_or(None);
+            let expected = self
+                .observed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .any
+                .clone()
+                .unwrap_or(None);
             let actual = self.storage.get(self.key, TypeId::of::<S>()).await?;
             let same = match (&expected, &actual) {
                 (None, None) => true,
@@ -651,9 +671,12 @@ impl<S: Fsm> Flow<S> {
             if !same {
                 return Err("fsm state changed concurrently".to_string());
             }
+            let value: Arc<dyn Any + Send + Sync> = Arc::new(state);
             self.storage
-                .set(self.key, TypeId::of::<S>(), Arc::new(state))
-                .await
+                .set(self.key, TypeId::of::<S>(), value.clone())
+                .await?;
+            self.observed.lock().unwrap_or_else(|e| e.into_inner()).any = Some(Some(value));
+            Ok(())
         }
     }
 
@@ -668,14 +691,28 @@ impl<S: Fsm> Flow<S> {
     pub async fn try_clear(&self) -> Result<(), String> {
         let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
-            let expected = self.observed_json.clone().unwrap_or(None);
+            let expected = self
+                .observed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .json
+                .clone()
+                .unwrap_or(None);
             let actual = self.storage.get_json(self.key, self.name).await?;
             if actual != expected {
                 return Err("fsm state changed concurrently".to_string());
             }
-            self.storage.clear_json(self.key, self.name).await
+            self.storage.clear_json(self.key, self.name).await?;
+            self.observed.lock().unwrap_or_else(|e| e.into_inner()).json = Some(None);
+            Ok(())
         } else {
-            let expected = self.observed_any.clone().unwrap_or(None);
+            let expected = self
+                .observed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .any
+                .clone()
+                .unwrap_or(None);
             let actual = self.storage.get(self.key, TypeId::of::<S>()).await?;
             let same = match (&expected, &actual) {
                 (None, None) => true,
@@ -685,7 +722,9 @@ impl<S: Fsm> Flow<S> {
             if !same {
                 return Err("fsm state changed concurrently".to_string());
             }
-            self.storage.clear(self.key, TypeId::of::<S>()).await
+            self.storage.clear(self.key, TypeId::of::<S>()).await?;
+            self.observed.lock().unwrap_or_else(|e| e.into_inner()).any = Some(None);
+            Ok(())
         }
     }
 }
@@ -749,8 +788,10 @@ impl<S: Fsm> FromContext for Flow<S> {
                 name,
                 lock,
                 current,
-                observed_json,
-                observed_any,
+                observed: Mutex::new(FlowSnapshot {
+                    json: observed_json,
+                    any: observed_any,
+                }),
                 load_error,
             })
         })
