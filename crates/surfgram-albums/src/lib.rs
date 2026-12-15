@@ -203,7 +203,7 @@ struct BufferEntry {
 
 #[derive(Default)]
 struct State {
-    groups: HashMap<String, BufferEntry>,
+    groups: HashMap<(i64, String), BufferEntry>,
 }
 
 /// Collects media-group messages and injects a completed [`Album`].
@@ -239,16 +239,23 @@ impl Plugin for AlbumsPlugin {
 
     fn before_update<'a>(&'a self, ctx: &'a mut Context) -> BoxFuture<'a, PluginFlow> {
         Box::pin(async move {
-            let Some(message) = ctx.update().message.clone().map(|m| *m) else {
+            let message = ctx
+                .update()
+                .message
+                .clone()
+                .map(|m| *m)
+                .or_else(|| ctx.update().channel_post.clone().map(|m| *m));
+            let Some(message) = message else {
                 return PluginFlow::Continue;
             };
             let Some(group_id) = message.media_group_id.clone() else {
                 return PluginFlow::Continue;
             };
+            let key = (message.chat.id, group_id.clone());
 
             let seq = {
                 let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                let entry = state.groups.entry(group_id.clone()).or_default();
+                let entry = state.groups.entry(key.clone()).or_default();
                 entry.messages.push(message);
                 entry.seq += 1;
                 entry.seq
@@ -257,13 +264,13 @@ impl Plugin for AlbumsPlugin {
             tokio::time::sleep(self.latency).await;
 
             let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(entry) = state.groups.get(&group_id) else {
+            let Some(entry) = state.groups.get(&key) else {
                 return PluginFlow::Block;
             };
             if entry.seq != seq {
                 return PluginFlow::Block;
             }
-            let Some(entry) = state.groups.remove(&group_id) else {
+            let Some(entry) = state.groups.remove(&key) else {
                 return PluginFlow::Block;
             };
 
