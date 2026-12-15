@@ -7,6 +7,8 @@ Finite-state machine plugin for dialog flows.
 surfgram = { version = "0.1", features = ["fsm"] }
 ```
 
+> Use a recent `surfgram` release that includes this feature.
+
 ```rust
 use surfgram::fsm::{Flow, Fsm};
 use surfgram::Message;

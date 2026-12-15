@@ -7,6 +7,8 @@ Helpers for Telegram bot deep links.
 surfgram = { version = "0.1", features = ["deeplink"] }
 ```
 
+> Use a recent `surfgram` release that includes this feature.
+
 Build a link:
 
 ```rust

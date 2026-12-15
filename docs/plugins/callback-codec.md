@@ -7,6 +7,8 @@ Typed callback payloads for inline buttons.
 surfgram = { version = "0.1", features = ["callback-codec"] }
 ```
 
+> Use a recent `surfgram` release that includes this feature.
+
 ```rust
 use surfgram::CallbackData;
 

@@ -7,6 +7,8 @@ Middleware runs before handlers. It can inject values or stop an update.
 surfgram = { version = "0.1", features = ["middleware"] }
 ```
 
+> Use a recent `surfgram` release that includes this feature.
+
 ```rust
 use surfgram::middleware::middleware;
 use surfgram::Message;

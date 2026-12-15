@@ -133,6 +133,11 @@ jobs:
             surfgram
           )
 
+          if ! printf '%s\n' "${crates[@]}" | grep -qx 'surfgram'; then
+            echo "main surfgram crate is missing from publish list" >&2
+            exit 1
+          fi
+
           publish_with_retry() {
             local crate="$1"
             local attempt=1
