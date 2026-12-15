@@ -3,11 +3,7 @@ use std::{
     error::Error,
     fs, io,
     path::{Path, PathBuf},
-    time::Duration,
 };
-
-const API_URL: &str = "https://corefork.telegram.org/bots/api.json";
-const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn run() {
     if let Err(error) = try_run() {
@@ -49,24 +45,9 @@ fn resolve_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
         .into());
     }
 
-    if is_docs_rs() {
-        return bundled_schema(out_dir);
-    }
-
-    let cache = cache_path();
-    match sync(API_URL, &cache) {
-        Ok(()) => Ok(cache),
-        Err(error) if valid_schema(&cache) => {
-            println!("cargo:warning=failed to update schema ({error}), using existing copy");
-            Ok(cache)
-        }
-        Err(error) => {
-            println!(
-                "cargo:warning=failed to prepare cached schema ({error}), trying bundled copy"
-            );
-            bundled_schema(out_dir)
-        }
-    }
+    // Default to the committed schema snapshot for reproducible builds.
+    // A separate automation updates crates/surfgram-codegen/api.json.
+    bundled_schema(out_dir)
 }
 
 fn bundled_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
@@ -83,77 +64,6 @@ fn bundled_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
     Err("no Bot API schema available (no cached schema, no network access, and no bundled api.json)".into())
 }
 
-fn cache_path() -> PathBuf {
-    home_dir().join(".surfgram").join("api.json")
-}
-
-fn home_dir() -> PathBuf {
-    env::var_os("HOME")
-        .or_else(|| env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-}
-
-fn is_docs_rs() -> bool {
-    env::var_os("DOCS_RS").is_some()
-}
-
-fn offline() -> bool {
-    matches!(
-        env::var("SURFGRAM_OFFLINE").as_deref(),
-        Ok("1") | Ok("true") | Ok("yes")
-    )
-}
-
-fn sync(url: &str, path: &Path) -> Result<(), Box<dyn Error>> {
-    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        fs::create_dir_all(parent)?;
-    }
-
-    if offline() {
-        if valid_schema(path) {
-            return Ok(());
-        }
-        return Err(format!(
-            "SURFGRAM_OFFLINE is set but no valid Bot API schema exists at {}",
-            path.display()
-        )
-        .into());
-    }
-
-    let body = match fetch_schema(url) {
-        Ok(body) => body,
-        Err(error) if valid_schema(path) => {
-            println!("cargo:warning=failed to update schema ({error}), using existing copy");
-            return Ok(());
-        }
-        Err(error) => return Err(error),
-    };
-
-    if is_unchanged(path, body.as_bytes())? {
-        return Ok(());
-    }
-
-    write_atomic(path, body.as_bytes())?;
-    Ok(())
-}
-
-fn fetch_schema(url: &str) -> Result<String, Box<dyn Error>> {
-    let body = ureq::get(url)
-        .timeout(FETCH_TIMEOUT)
-        .set(
-            "User-Agent",
-            concat!("surfgram-build/", env!("CARGO_PKG_VERSION")),
-        )
-        .set("Accept-Encoding", "identity")
-        .call()?
-        .into_string()?;
-
-    serde_json::from_str::<serde_json::Value>(&body)
-        .map_err(|e| format!("downloaded Bot API schema is not valid JSON: {e}"))?;
-
-    Ok(body)
-}
 
 fn valid_schema(path: &Path) -> bool {
     fs::read_to_string(path)
