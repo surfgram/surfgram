@@ -236,7 +236,23 @@ pub fn matches_pattern_with_bot(
 ) -> bool {
     let Some(text) = text else { return false };
     if let Some(prefix) = pattern.strip_suffix('*') {
-        return text.starts_with(prefix);
+        if !text.starts_with(prefix) {
+            return false;
+        }
+        if prefix.starts_with('/') {
+            let first = text.split_whitespace().next().unwrap_or("");
+            let mut parts = first.splitn(2, '@');
+            let _command = parts.next().unwrap_or(first);
+            if let Some(target) = parts.next() {
+                if !target.is_empty() {
+                    match bot_username {
+                        Some(name) => return target.eq_ignore_ascii_case(name),
+                        None => return true,
+                    }
+                }
+            }
+        }
+        return true;
     }
     if pattern.starts_with('/') {
         let first = text.split_whitespace().next().unwrap_or("");

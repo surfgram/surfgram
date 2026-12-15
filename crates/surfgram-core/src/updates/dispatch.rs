@@ -416,11 +416,24 @@ impl DispatchHandle {
     }
 }
 
+fn normalize_plugin_priority(priority: u8) -> u32 {
+    match priority {
+        0 => 0,
+        1 => 500,
+        2 => 10_000,
+        p => p as u32,
+    }
+}
+
 async fn collect_plugin_handlers(ctx: Arc<Context>) -> Vec<(u32, &'static str, HandlerFuture)> {
     let mut matched = Vec::new();
     for handler in crate::plugin::handlers() {
         if let Some(future) = (handler.matcher)(ctx.clone()).await {
-            matched.push((handler.priority as u32, handler.name, future));
+            matched.push((
+                normalize_plugin_priority(handler.priority),
+                handler.name,
+                future,
+            ));
         }
     }
     matched

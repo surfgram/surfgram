@@ -39,4 +39,15 @@ fn matches_pattern_respects_bot_username() {
         "/start",
         None
     ));
+    // Wildcard command patterns must also respect bot username.
+    assert!(matches_pattern_with_bot(
+        Some("/start@mybot payload"),
+        "/start*",
+        Some("mybot")
+    ));
+    assert!(!matches_pattern_with_bot(
+        Some("/start@otherbot payload"),
+        "/start*",
+        Some("mybot")
+    ));
 }

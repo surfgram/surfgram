@@ -215,7 +215,7 @@ impl HandlerBuilder {
                     quote! { ::core::option::Option::Some(payload.#filter_field.as_str()) }
                 };
                 Some(quote! {
-                    if !#krate::__private::matches_pattern_with_bot(#text, #pattern, ctx.bot().config.bot_username.as_deref()) {
+                    if !#krate::__private::matches_pattern_with_bot(#text, #pattern, ctx.bot().runtime_config().bot_username.as_deref()) {
                         return ::core::option::Option::None;
                     }
                 })
