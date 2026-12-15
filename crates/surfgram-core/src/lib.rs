@@ -36,6 +36,7 @@ pub use surfgram_formatting as formatting;
 #[doc(hidden)]
 pub mod __private {
     pub use crate::plugin::matches_pattern;
+    pub use crate::plugin::matches_pattern_with_bot;
     pub use inventory;
     pub use tokio;
     pub use tracing;

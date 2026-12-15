@@ -20,6 +20,8 @@ pub struct RuntimeConfig {
     pub max_concurrent_handlers: Option<usize>,
     /// How long graceful shutdown waits for in-flight handlers before aborting them.
     pub shutdown_timeout: Duration,
+    /// Bot username (without @) used for command matching in groups.
+    pub bot_username: Option<String>,
 }
 
 impl Default for RuntimeConfig {
@@ -28,6 +30,7 @@ impl Default for RuntimeConfig {
             max_concurrent_updates: Some(64),
             max_concurrent_handlers: Some(256),
             shutdown_timeout: Duration::from_secs(10),
+            bot_username: None,
         }
     }
 }

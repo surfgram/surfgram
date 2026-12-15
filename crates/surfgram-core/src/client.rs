@@ -40,6 +40,14 @@ impl Bot {
         self
     }
 
+    /// Sets bot username (without @) so command matching ignores commands addressed to other bots.
+    pub fn username(mut self, username: impl Into<String>) -> Self {
+        let username = username.into();
+        let username = username.trim().trim_start_matches('@').to_ascii_lowercase();
+        Arc::make_mut(&mut self.config).bot_username = (!username.is_empty()).then_some(username);
+        self
+    }
+
     /// Limits how many handler futures run concurrently across all updates.
     pub fn max_concurrent_handlers(mut self, limit: usize) -> Self {
         Arc::make_mut(&mut self.config).max_concurrent_handlers = Some(limit.max(1));

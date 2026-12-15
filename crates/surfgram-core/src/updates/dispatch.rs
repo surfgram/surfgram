@@ -319,8 +319,9 @@ impl Dispatcher {
 
         let mut best: BestHandlers = HashMap::new();
 
+        let bot_username = bot.config.bot_username.as_deref();
         for handler in handlers() {
-            let Some(captures) = resolve_captures(&cache, handler) else {
+            let Some(captures) = resolve_captures(&cache, handler, bot_username) else {
                 continue;
             };
 
@@ -450,16 +451,20 @@ async fn dispatch_plugin_handlers(
     }
 }
 
-fn resolve_captures(cache: &PathCache, handler: &Handler) -> Option<Captures> {
+fn resolve_captures(
+    cache: &PathCache,
+    handler: &Handler,
+    bot_username: Option<&str>,
+) -> Option<Captures> {
     match handler.pattern {
         Some(pattern) if pattern.contains('{') => {
             let text = cache.get_exact(handler.trigger)?.as_str()?;
-            let values = match_template(text, pattern)?;
+            let values = match_template(text, pattern, bot_username)?;
             Some(Captures { values })
         }
         Some(pattern) => {
             let text = cache.get_exact(handler.trigger)?.as_str()?;
-            if !crate::plugin::matches_pattern(Some(text), pattern) {
+            if !crate::plugin::matches_pattern_with_bot(Some(text), pattern, bot_username) {
                 return None;
             }
             Some(Captures::empty())

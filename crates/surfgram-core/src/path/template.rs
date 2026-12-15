@@ -34,7 +34,11 @@ fn split_template(pattern: &str) -> Vec<Segment> {
     segs
 }
 
-pub(crate) fn match_template(text: &str, pattern: &str) -> Option<Vec<(String, String)>> {
+pub(crate) fn match_template(
+    text: &str,
+    pattern: &str,
+    bot_username: Option<&str>,
+) -> Option<Vec<(String, String)>> {
     let segs = split_template(pattern);
     if segs
         .windows(2)
@@ -55,9 +59,19 @@ pub(crate) fn match_template(text: &str, pattern: &str) -> Option<Vec<(String, S
                         .find(char::is_whitespace)
                         .unwrap_or(text.len() - pos);
                     let text_cmd = &text[pos..pos + text_cmd_end];
-                    let text_cmd_name = text_cmd.split('@').next().unwrap_or(text_cmd);
+                    let mut parts = text_cmd.splitn(2, '@');
+                    let text_cmd_name = parts.next().unwrap_or(text_cmd);
                     if text_cmd_name != lit_cmd {
                         return None;
+                    }
+                    if let Some(target) = parts.next() {
+                        if !target.is_empty() {
+                            match bot_username {
+                                Some(name) if target.eq_ignore_ascii_case(name) => {}
+                                Some(_) => return None,
+                                None => {}
+                            }
+                        }
                     }
                     pos += text_cmd_end;
                     if !text[pos..].starts_with(lit_rest) {

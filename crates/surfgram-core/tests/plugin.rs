@@ -1,4 +1,4 @@
-use surfgram::plugin::matches_pattern;
+use surfgram::plugin::{matches_pattern, matches_pattern_with_bot};
 
 #[test]
 fn matches_pattern_cases() {
@@ -9,4 +9,34 @@ fn matches_pattern_cases() {
     assert!(!matches_pattern(Some("hello"), "bye*"));
     assert!(matches_pattern(Some("exact"), "exact"));
     assert!(!matches_pattern(None, "/start"));
+}
+
+#[test]
+fn matches_pattern_respects_bot_username() {
+    assert!(matches_pattern_with_bot(
+        Some("/start"),
+        "/start",
+        Some("mybot")
+    ));
+    assert!(matches_pattern_with_bot(
+        Some("/start@mybot"),
+        "/start",
+        Some("mybot")
+    ));
+    assert!(matches_pattern_with_bot(
+        Some("/start@MyBot payload"),
+        "/start",
+        Some("mybot")
+    ));
+    assert!(!matches_pattern_with_bot(
+        Some("/start@otherbot payload"),
+        "/start",
+        Some("mybot")
+    ));
+    // Unknown bot username keeps backward-compatible behavior.
+    assert!(matches_pattern_with_bot(
+        Some("/start@otherbot payload"),
+        "/start",
+        None
+    ));
 }

@@ -226,14 +226,33 @@ pub(crate) fn handlers() -> Vec<&'static Handler> {
 /// `"/cmd"` matches a command (`/cmd`, `/cmd args`, `/cmd@bot`), `"prefix*"`
 /// a prefix, anything else the whole text.
 pub fn matches_pattern(text: Option<&str>, pattern: &str) -> bool {
+    matches_pattern_with_bot(text, pattern, None)
+}
+
+pub fn matches_pattern_with_bot(
+    text: Option<&str>,
+    pattern: &str,
+    bot_username: Option<&str>,
+) -> bool {
     let Some(text) = text else { return false };
     if let Some(prefix) = pattern.strip_suffix('*') {
         return text.starts_with(prefix);
     }
     if pattern.starts_with('/') {
         let first = text.split_whitespace().next().unwrap_or("");
-        let command = first.split('@').next().unwrap_or(first);
-        return command == pattern;
+        let mut parts = first.splitn(2, '@');
+        let command = parts.next().unwrap_or(first);
+        if command != pattern {
+            return false;
+        }
+        match parts.next() {
+            Some(target) if !target.is_empty() => match bot_username {
+                Some(name) => target.eq_ignore_ascii_case(name),
+                None => true,
+            },
+            _ => true,
+        }
+    } else {
+        text == pattern
     }
-    text == pattern
 }

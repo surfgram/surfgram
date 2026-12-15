@@ -270,9 +270,10 @@ impl Plugin for AlbumsPlugin {
             if entry.seq != seq {
                 return PluginFlow::Block;
             }
-            let Some(entry) = state.groups.remove(&key) else {
+            let Some(mut entry) = state.groups.remove(&key) else {
                 return PluginFlow::Block;
             };
+            entry.messages.sort_by_key(|m| m.message_id);
 
             ctx.injected.insert(
                 TypeId::of::<Album>(),

@@ -158,7 +158,13 @@ impl Cache {
         if let Some(from) = &message.from {
             self.record_user(from);
         }
+        if let Some(chat) = &message.sender_chat {
+            self.record_chat(chat);
+        }
         if let Some(user) = &message.via_bot {
+            self.record_user(user);
+        }
+        if let Some(user) = &message.sender_business_bot {
             self.record_user(user);
         }
         if let Some(reply) = &message.reply_to_message {
@@ -194,6 +200,19 @@ impl Cache {
         }
     }
 
+    fn record_update_callback_query(&self, query: &UpdateCallbackQuery) {
+        match query {
+            UpdateCallbackQuery::CallbackQuery(q) => self.record_callback_query(q),
+            UpdateCallbackQuery::BusinessCallbackQuery(q) => {
+                self.record_user(&q.from);
+                self.record_message(&q.message);
+            }
+            UpdateCallbackQuery::InlineCallbackQuery(q) => {
+                self.record_user(&q.from);
+            }
+        }
+    }
+
     fn record_update(&self, update: &Update) {
         if let Some(message) = &update.message {
             self.record_message(message);
@@ -214,9 +233,7 @@ impl Cache {
             self.record_message(message);
         }
         if let Some(query) = &update.callback_query {
-            if let UpdateCallbackQuery::CallbackQuery(q) = query.as_ref() {
-                self.record_callback_query(q);
-            }
+            self.record_update_callback_query(query.as_ref());
         }
         if let Some(query) = &update.inline_query {
             self.record_user(&query.from);

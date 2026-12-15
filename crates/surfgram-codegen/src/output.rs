@@ -29,8 +29,9 @@ pub fn write_files(dir: &Path, files: &[GeneratedFile]) -> Result<(), String> {
     let parent = dir.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent)
         .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
-    let tmp = dir.with_extension("tmp-codegen");
-    let backup = dir.with_extension("bak-codegen");
+    let suffix = std::process::id();
+    let tmp = dir.with_extension(format!("tmp-codegen-{suffix}"));
+    let backup = dir.with_extension(format!("bak-codegen-{suffix}"));
     if tmp.exists() {
         fs::remove_dir_all(&tmp).map_err(|e| format!("failed to clean {}: {e}", tmp.display()))?;
     }
@@ -108,7 +109,7 @@ pub fn write_api_root(out_dir: &Path, api_dir: &Path) -> Result<(), String> {
     }
 
     let target = out_dir.join("api.rs");
-    let tmp = target.with_extension("rs.tmp");
+    let tmp = target.with_extension(format!("rs.tmp.{}", std::process::id()));
     fs::write(&tmp, &text).map_err(|e| format!("failed to write {}: {e}", tmp.display()))?;
     fs::rename(&tmp, &target).or_else(|_| {
         fs::write(&target, &text)
