@@ -285,10 +285,11 @@ impl Dispatcher {
                     None => None,
                 };
                 let span = tracing::info_span!("handler", name);
+                let transport = bot.api.transport.clone();
                 self.tasks.spawn(
                     async move {
                         let _permit = permit;
-                        future.await;
+                        crate::runtime::scope_transport(transport, future).await;
                     }
                     .instrument(span),
                 );
@@ -353,10 +354,11 @@ async fn dispatch_plugin_handlers(dispatcher: &Arc<Dispatcher>, ctx: Arc<Context
             None => None,
         };
         let span = tracing::info_span!("handler", name);
+        let transport = ctx.bot().api.transport.clone();
         dispatcher.tasks.spawn(
             async move {
                 let _permit = permit;
-                future.await;
+                crate::runtime::scope_transport(transport, future).await;
             }
             .instrument(span),
         );
