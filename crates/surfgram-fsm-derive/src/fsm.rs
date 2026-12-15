@@ -48,7 +48,6 @@ pub(crate) fn expand_fsm(input: TokenStream2) -> syn::Result<TokenStream2> {
     };
 
     let name = &item.ident;
-    let name_str = name.to_string();
     let fsm = crate_path::plugin("surfgram-fsm", "fsm");
     let arms = data.variants.iter().map(|variant| {
         let v = &variant.ident;
@@ -91,7 +90,7 @@ pub(crate) fn expand_fsm(input: TokenStream2) -> syn::Result<TokenStream2> {
             where
                 Self: ::core::marker::Sized,
             {
-                #name_str
+                ::core::concat!(::core::module_path!(), "::", ::core::stringify!(#name))
             }
 
             fn to_json(&self) -> ::core::option::Option<#fsm::__private::serde_json::Value> {

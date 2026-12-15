@@ -137,6 +137,37 @@ pub trait FsmStorage: Send + Sync + 'static {
     fn clear_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
+    /// Atomic compare-and-set for JSON storages. Default is non-atomic.
+    fn cas_set_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+        value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            let actual = self.get_json(key, name).await?;
+            if actual != expected {
+                return Err("fsm state changed concurrently".to_string());
+            }
+            self.set_json(key, name, value).await
+        })
+    }
+    /// Atomic compare-and-clear for JSON storages. Default is non-atomic.
+    fn cas_clear_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            let actual = self.get_json(key, name).await?;
+            if actual != expected {
+                return Err("fsm state changed concurrently".to_string());
+            }
+            self.clear_json(key, name).await
+        })
+    }
     /// Whether this storage uses the JSON path (`to_json`/`from_json`) instead of in-memory `Any`.
     fn uses_json(&self) -> bool {
         false
@@ -322,6 +353,102 @@ impl FsmStorage for SqliteStorage {
             .map_err(|e| e.to_string())?
         })
     }
+
+    fn cas_set_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+        value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        let path_key = key.storage_key(name);
+        let path = self.path.clone();
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || -> Result<(), String> {
+                let mut conn = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
+                let tx = conn
+                    .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                    .map_err(|e| e.to_string())?;
+                let actual: Option<String> = match tx.query_row(
+                    "SELECT value FROM surfgram_fsm WHERE key = ?1",
+                    rusqlite::params![&path_key],
+                    |row| row.get::<_, String>(0),
+                ) {
+                    Ok(v) => Ok(Some(v)),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                    Err(e) => Err(e.to_string()),
+                }?;
+                let actual_json = match actual {
+                    Some(raw) => Some(
+                        serde_json::from_str::<serde_json::Value>(&raw)
+                            .map_err(|e| format!("sqlite fsm decode failed: {e}"))?,
+                    ),
+                    None => None,
+                };
+                if actual_json != expected {
+                    return Err("fsm state changed concurrently".to_string());
+                }
+                let raw = serde_json::to_string(&value).map_err(|e| e.to_string())?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO surfgram_fsm(key, value) VALUES (?1, ?2)",
+                    rusqlite::params![path_key, raw],
+                )
+                .map_err(|e| e.to_string())?;
+                tx.commit().map_err(|e| e.to_string())?;
+                Ok(())
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            Ok(())
+        })
+    }
+
+    fn cas_clear_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        let path_key = key.storage_key(name);
+        let path = self.path.clone();
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || -> Result<(), String> {
+                let mut conn = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
+                let tx = conn
+                    .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                    .map_err(|e| e.to_string())?;
+                let actual: Option<String> = match tx.query_row(
+                    "SELECT value FROM surfgram_fsm WHERE key = ?1",
+                    rusqlite::params![&path_key],
+                    |row| row.get::<_, String>(0),
+                ) {
+                    Ok(v) => Ok(Some(v)),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                    Err(e) => Err(e.to_string()),
+                }?;
+                let actual_json = match actual {
+                    Some(raw) => Some(
+                        serde_json::from_str::<serde_json::Value>(&raw)
+                            .map_err(|e| format!("sqlite fsm decode failed: {e}"))?,
+                    ),
+                    None => None,
+                };
+                if actual_json != expected {
+                    return Err("fsm state changed concurrently".to_string());
+                }
+                tx.execute(
+                    "DELETE FROM surfgram_fsm WHERE key = ?1",
+                    rusqlite::params![path_key],
+                )
+                .map_err(|e| e.to_string())?;
+                tx.commit().map_err(|e| e.to_string())?;
+                Ok(())
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            Ok(())
+        })
+    }
 }
 
 /// Redis-backed JSON storage (persistent, shared).
@@ -449,6 +576,95 @@ impl FsmStorage for RedisStorage {
                 .query_async::<()>(&mut conn)
                 .await
                 .map_err(|e| e.to_string())
+        })
+    }
+
+    fn cas_set_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+        value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        let client = self.client.clone();
+        let redis_key = self.redis_key(key, name);
+        Box::pin(async move {
+            let mut conn = client
+                .get_multiplexed_async_connection()
+                .await
+                .map_err(|e| e.to_string())?;
+            let expected_json = match &expected {
+                Some(v) => serde_json::to_string(v).map_err(|e| e.to_string())?,
+                None => String::new(),
+            };
+            let value_json = serde_json::to_string(&value).map_err(|e| e.to_string())?;
+            let script = redis::Script::new(
+                r#"
+local cur = redis.call('GET', KEYS[1])
+if ARGV[1] == '0' then
+  if cur ~= false then return redis.error_reply('fsm state changed concurrently') end
+else
+  if cur == false then return redis.error_reply('fsm state changed concurrently') end
+  if cjson.encode(cjson.decode(cur)) ~= cjson.encode(cjson.decode(ARGV[2])) then
+    return redis.error_reply('fsm state changed concurrently')
+  end
+end
+redis.call('SET', KEYS[1], ARGV[3])
+return 1
+"#,
+            );
+            let _: i64 = script
+                .key(&redis_key)
+                .arg(if expected.is_some() { "1" } else { "0" })
+                .arg(expected_json)
+                .arg(value_json)
+                .invoke_async(&mut conn)
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(())
+        })
+    }
+
+    fn cas_clear_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        expected: Option<serde_json::Value>,
+    ) -> BoxFuture<'_, Result<(), String>> {
+        let client = self.client.clone();
+        let redis_key = self.redis_key(key, name);
+        Box::pin(async move {
+            let mut conn = client
+                .get_multiplexed_async_connection()
+                .await
+                .map_err(|e| e.to_string())?;
+            let expected_json = match &expected {
+                Some(v) => serde_json::to_string(v).map_err(|e| e.to_string())?,
+                None => String::new(),
+            };
+            let script = redis::Script::new(
+                r#"
+local cur = redis.call('GET', KEYS[1])
+if ARGV[1] == '0' then
+  if cur ~= false then return redis.error_reply('fsm state changed concurrently') end
+else
+  if cur == false then return redis.error_reply('fsm state changed concurrently') end
+  if cjson.encode(cjson.decode(cur)) ~= cjson.encode(cjson.decode(ARGV[2])) then
+    return redis.error_reply('fsm state changed concurrently')
+  end
+end
+redis.call('DEL', KEYS[1])
+return 1
+"#,
+            );
+            let _: i64 = script
+                .key(&redis_key)
+                .arg(if expected.is_some() { "1" } else { "0" })
+                .arg(expected_json)
+                .invoke_async(&mut conn)
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(())
         })
     }
 }
@@ -642,15 +858,11 @@ impl<S: Fsm> Flow<S> {
                 .json
                 .clone()
                 .unwrap_or(None);
-            let actual = self.storage.get_json(self.key, self.name).await?;
-            if actual != expected {
-                return Err("fsm state changed concurrently".to_string());
-            }
             let value = state
                 .to_json()
                 .ok_or_else(|| "fsm state serialization returned None".to_string())?;
             self.storage
-                .set_json(self.key, self.name, value.clone())
+                .cas_set_json(self.key, self.name, expected, value.clone())
                 .await?;
             self.observed.lock().unwrap_or_else(|e| e.into_inner()).json = Some(Some(value));
             Ok(())
@@ -698,11 +910,9 @@ impl<S: Fsm> Flow<S> {
                 .json
                 .clone()
                 .unwrap_or(None);
-            let actual = self.storage.get_json(self.key, self.name).await?;
-            if actual != expected {
-                return Err("fsm state changed concurrently".to_string());
-            }
-            self.storage.clear_json(self.key, self.name).await?;
+            self.storage
+                .cas_clear_json(self.key, self.name, expected)
+                .await?;
             self.observed.lock().unwrap_or_else(|e| e.into_inner()).json = Some(None);
             Ok(())
         } else {
