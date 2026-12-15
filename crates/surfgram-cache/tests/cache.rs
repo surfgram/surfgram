@@ -12,7 +12,8 @@ fn msg_update(update_id: i64, chat_id: i64, message_id: i64, user_id: i64, text:
             "from": {"id": user_id, "is_bot": false, "first_name": "u"},
             "text": text
         }
-    })).unwrap()
+    }))
+    .unwrap()
 }
 
 #[test]
@@ -60,7 +61,8 @@ async fn records_callback_query_and_message() {
                 "text": "hi"
             }
         }
-    })).unwrap();
+    }))
+    .unwrap();
 
     let handled = bot.handle_update(update).await;
     assert!(handled);
@@ -101,7 +103,8 @@ async fn records_edited_and_channel_posts() {
             "from": {"id": 2, "is_bot": false, "first_name": "u"},
             "text": "edited"
         }
-    })).unwrap();
+    }))
+    .unwrap();
     assert!(bot.handle_update(edited).await);
 
     let channel_post: Update = serde_json::from_value(json!({
@@ -112,7 +115,8 @@ async fn records_edited_and_channel_posts() {
             "chat": {"id": 300, "type": "channel", "title": "c"},
             "text": "post"
         }
-    })).unwrap();
+    }))
+    .unwrap();
     assert!(bot.handle_update(channel_post).await);
 
     assert_eq!(cache.message(200, 1).unwrap().chat.id, 200);

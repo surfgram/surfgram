@@ -298,7 +298,12 @@ mod tests {
     use serde_json::json;
     use surfgram::{State, Update};
 
-    fn msg_update(update_id: i64, media_group_id: &str, message_id: i64, caption: Option<&str>) -> Update {
+    fn msg_update(
+        update_id: i64,
+        media_group_id: &str,
+        message_id: i64,
+        caption: Option<&str>,
+    ) -> Update {
         let mut value = json!({
             "update_id": update_id,
             "message": {
@@ -325,7 +330,8 @@ mod tests {
                 "chat": {"id": 100, "type": "private"},
                 "text": "hi"
             }
-        })).unwrap()
+        }))
+        .unwrap()
     }
 
     #[tokio::test]
@@ -346,7 +352,8 @@ mod tests {
         let p1 = plugin.clone();
         let b1 = bot.clone();
         let h1 = tokio::spawn(async move {
-            let mut ctx = Context::for_dispatch(msg_update(1, "g1", 10, Some("cap")), b1, State::new());
+            let mut ctx =
+                Context::for_dispatch(msg_update(1, "g1", 10, Some("cap")), b1, State::new());
             p1.before_update(&mut ctx).await
         });
 
@@ -383,7 +390,8 @@ mod tests {
         let p1 = p.clone();
         let b1 = bot.clone();
         let h1 = tokio::spawn(async move {
-            let mut ctx = Context::for_dispatch(msg_update(1, "g2", 10, Some("cap")), b1, State::new());
+            let mut ctx =
+                Context::for_dispatch(msg_update(1, "g2", 10, Some("cap")), b1, State::new());
             let flow = p1.before_update(&mut ctx).await;
             (flow, ctx.injected.get(&TypeId::of::<Album>()).is_some())
         });
@@ -391,7 +399,8 @@ mod tests {
         // Give first part time to register.
         tokio::time::sleep(Duration::from_millis(5)).await;
 
-        let mut ctx2 = Context::for_dispatch(msg_update(2, "g2", 11, None), bot.clone(), State::new());
+        let mut ctx2 =
+            Context::for_dispatch(msg_update(2, "g2", 11, None), bot.clone(), State::new());
         let flow2 = p.before_update(&mut ctx2).await;
 
         let (flow1, injected1) = h1.await.unwrap();
