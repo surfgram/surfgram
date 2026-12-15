@@ -251,6 +251,14 @@ impl Cache {
         if let Some(reaction) = &update.message_reaction_count {
             self.record_chat(&reaction.chat);
         }
+        if let Some(answer) = &update.poll_answer {
+            if let Some(user) = &answer.user {
+                self.record_user(user);
+            }
+            if let Some(chat) = &answer.voter_chat {
+                self.record_chat(chat);
+            }
+        }
     }
 }
 
