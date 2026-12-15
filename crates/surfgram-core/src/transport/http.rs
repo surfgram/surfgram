@@ -411,31 +411,7 @@ fn build_client(config: &HttpConfig, proxy: Option<&str>) -> Result<Client, Erro
 }
 
 fn is_idempotent_method(method: &str) -> bool {
-    matches!(
-        method,
-        "getUpdates"
-            | "getMe"
-            | "getWebhookInfo"
-            | "getChat"
-            | "getChatMember"
-            | "getChatMemberCount"
-            | "getChatAdministrators"
-            | "getChatAdministratorsCount"
-            | "getFile"
-            | "getUserProfilePhotos"
-            | "getMyCommands"
-            | "getMyName"
-            | "getMyDescription"
-            | "getMyShortDescription"
-            | "getMyDefaultAdministratorRights"
-            | "getForumTopicIconStickers"
-            | "getStickerSet"
-            | "getCustomEmojiStickers"
-            | "getGameHighScores"
-            | "getBusinessConnection"
-            | "getUserChatBoosts"
-            | "download"
-    ) || method.starts_with("get")
+    method == "download" || method.starts_with("get")
 }
 
 fn can_retry_method_error(method: &str, error: &Error) -> bool {
