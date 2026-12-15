@@ -2,10 +2,11 @@ use crate::runtime::{set_default_transport, BoxFuture, Error};
 use crate::updates::dispatch::Dispatcher;
 use crate::{Bot, Update};
 use axum::{
+    body::Bytes,
     extract::{DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode},
     routing::{get, post},
-    Json, Router,
+    Router,
 };
 use std::future::{Future, IntoFuture};
 use std::net::SocketAddr;
@@ -383,7 +384,7 @@ struct WebhookState {
 async fn handle_update(
     State(state): State<WebhookState>,
     headers: HeaderMap,
-    Json(update): Json<Update>,
+    body: Bytes,
 ) -> StatusCode {
     if let Some(expected) = &state.secret_token {
         let provided = headers.get(SECRET_HEADER).and_then(|v| v.to_str().ok());
@@ -391,6 +392,14 @@ async fn handle_update(
             return StatusCode::UNAUTHORIZED;
         }
     }
+
+    let update: Update = match serde_json::from_slice(&body) {
+        Ok(update) => update,
+        Err(error) => {
+            warn!(error = %error, "invalid webhook update payload");
+            return StatusCode::BAD_REQUEST;
+        }
+    };
 
     debug!(update_id = update.update_id, "received update");
 
