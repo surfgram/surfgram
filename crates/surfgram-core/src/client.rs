@@ -1,7 +1,8 @@
-use crate::runtime::{default_transport, Error, RuntimeConfig, Transport};
+use crate::runtime::{default_transport, scope_transport, Error, RuntimeConfig, Transport};
 use crate::transport::http::{HttpConfig, HttpTransport};
 use crate::updates::dispatch::{DispatchHandle, Dispatcher};
 use crate::{Api, Bot, Update};
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -105,6 +106,19 @@ impl Bot {
             config: self.config,
             extensions: self.extensions,
         })
+    }
+
+    /// The transport used by this bot.
+    pub fn transport(&self) -> Arc<dyn Transport> {
+        self.api.transport().clone()
+    }
+
+    /// Runs `fut` with this bot's transport as the task-local default.
+    ///
+    /// Use this when spawning detached tasks that make Bot API calls, so they do
+    /// not depend on the process-wide fallback transport.
+    pub async fn scope<T>(&self, fut: impl Future<Output = T>) -> T {
+        scope_transport(self.transport(), fut).await
     }
 }
 
