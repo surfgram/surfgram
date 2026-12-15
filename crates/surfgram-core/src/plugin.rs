@@ -122,6 +122,8 @@ pub trait Plugin: Send + Sync + 'static {
 pub struct CompileTimePlugin {
     /// Short name used in diagnostics.
     pub name: &'static str,
+    /// Installation order (lower runs first). Default is 0.
+    pub order: i32,
     /// Called once for every new [`Bot`].
     pub install: fn(&Bot),
 }
@@ -129,7 +131,17 @@ pub struct CompileTimePlugin {
 impl CompileTimePlugin {
     /// Creates a registration. Intended for `inventory::submit!`.
     pub const fn new(name: &'static str, install: fn(&Bot)) -> Self {
-        Self { name, install }
+        Self {
+            name,
+            order: 0,
+            install,
+        }
+    }
+
+    /// Sets installation order (lower runs first).
+    pub const fn with_order(mut self, order: i32) -> Self {
+        self.order = order;
+        self
     }
 }
 
@@ -137,7 +149,9 @@ inventory::collect!(CompileTimePlugin);
 
 /// Installs every plugin whose crate was linked.
 pub(crate) fn install_compile_time(bot: &Bot) {
-    for plugin in inventory::iter::<CompileTimePlugin> {
+    let mut plugins: Vec<&CompileTimePlugin> = inventory::iter::<CompileTimePlugin>.into_iter().collect();
+    plugins.sort_by_key(|p| (p.order, p.name));
+    for plugin in plugins {
         (plugin.install)(bot);
     }
 }
