@@ -439,10 +439,31 @@ impl FsmStorage for RedisStorage {
     }
 }
 
+type KeyLock = Arc<tokio::sync::Mutex<()>>;
+
 /// What the plugin stores in the bot's extensions.
 struct Config {
     storage: Arc<dyn FsmStorage>,
     scope: Scope,
+    namespace: Option<String>,
+    locks: Mutex<HashMap<(Key, TypeId), KeyLock>>,
+}
+
+impl Config {
+    fn lock_for(&self, key: Key, state: TypeId) -> KeyLock {
+        let mut locks = self.locks.lock().unwrap_or_else(|e| e.into_inner());
+        locks
+            .entry((key, state))
+            .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+            .clone()
+    }
+
+    fn state_name<S: Fsm>(&self) -> &'static str {
+        match &self.namespace {
+            Some(ns) if !ns.is_empty() => leak_name(format!("{ns}:{}", S::state_name())),
+            _ => S::state_name(),
+        }
+    }
 }
 
 impl Default for Config {
@@ -450,8 +471,14 @@ impl Default for Config {
         Self {
             storage: Arc::new(MemoryStorage::default()),
             scope: Scope::default(),
+            namespace: None,
+            locks: Mutex::new(HashMap::new()),
         }
     }
+}
+
+fn leak_name(name: String) -> &'static str {
+    Box::leak(name.into_boxed_str())
 }
 
 /// Configures the state machines. Optional: without it states live in memory and
@@ -459,6 +486,7 @@ impl Default for Config {
 pub struct FsmPlugin {
     storage: Arc<dyn FsmStorage>,
     scope: Scope,
+    namespace: Option<String>,
 }
 
 impl FsmPlugin {
@@ -466,6 +494,7 @@ impl FsmPlugin {
         Self {
             storage: Arc::new(MemoryStorage::default()),
             scope: Scope::default(),
+            namespace: None,
         }
     }
 
@@ -497,6 +526,13 @@ impl FsmPlugin {
         self.scope = scope;
         self
     }
+
+    /// Namespaces persisted state names (useful when multiple bots share one storage).
+    pub fn namespace(mut self, namespace: impl Into<String>) -> Self {
+        let ns = namespace.into();
+        self.namespace = (!ns.is_empty()).then_some(ns);
+        self
+    }
 }
 
 impl Default for FsmPlugin {
@@ -510,6 +546,8 @@ impl Plugin for FsmPlugin {
         bot.extensions().insert(Config {
             storage: self.storage.clone(),
             scope: self.scope,
+            namespace: self.namespace.clone(),
+            locks: Mutex::new(HashMap::new()),
         });
     }
 
@@ -523,6 +561,8 @@ impl Plugin for FsmPlugin {
 pub struct Flow<S: Fsm> {
     storage: Arc<dyn FsmStorage>,
     key: Key,
+    name: &'static str,
+    lock: KeyLock,
     current: Option<Arc<S>>,
 }
 
@@ -537,35 +577,42 @@ impl<S: Fsm> Flow<S> {
         self.current.as_ref().map(|state| state.duplicate())
     }
 
+    /// Persists a new state. Errors are logged.
     pub async fn set(&self, state: S) {
-        let result = if self.storage.uses_json() {
-            match state.to_json() {
-                Some(value) => {
-                    self.storage
-                        .set_json(self.key, S::state_name(), value)
-                        .await
-                }
-                None => Err("fsm state serialization returned None".to_string()),
-            }
+        if let Err(err) = self.try_set(state).await {
+            tracing::warn!(error = %err, state = self.name, "failed to persist fsm state");
+        }
+    }
+
+    /// Persists a new state and returns storage errors.
+    pub async fn try_set(&self, state: S) -> Result<(), String> {
+        let _guard = self.lock.lock().await;
+        if self.storage.uses_json() {
+            let value = state
+                .to_json()
+                .ok_or_else(|| "fsm state serialization returned None".to_string())?;
+            self.storage.set_json(self.key, self.name, value).await
         } else {
             self.storage
                 .set(self.key, TypeId::of::<S>(), Arc::new(state))
                 .await
-        };
-        if let Err(err) = result {
-            tracing::warn!(error = %err, state = S::state_name(), "failed to persist fsm state");
         }
     }
 
-    /// Leaves the state machine.
+    /// Leaves the state machine. Errors are logged.
     pub async fn clear(&self) {
-        let result = if self.storage.uses_json() {
-            self.storage.clear_json(self.key, S::state_name()).await
+        if let Err(err) = self.try_clear().await {
+            tracing::warn!(error = %err, state = self.name, "failed to clear fsm state");
+        }
+    }
+
+    /// Leaves the state machine and returns storage errors.
+    pub async fn try_clear(&self) -> Result<(), String> {
+        let _guard = self.lock.lock().await;
+        if self.storage.uses_json() {
+            self.storage.clear_json(self.key, self.name).await
         } else {
             self.storage.clear(self.key, TypeId::of::<S>()).await
-        };
-        if let Err(err) = result {
-            tracing::warn!(error = %err, state = S::state_name(), "failed to clear fsm state");
         }
     }
 }
@@ -575,23 +622,30 @@ impl<S: Fsm> FromContext for Flow<S> {
         Box::pin(async move {
             let config = ctx.extensions().get_or_insert_with(Config::default);
             let key = config.scope.key(ctx.update())?;
-            let current = if config.storage.uses_json() {
-                config
-                    .storage
-                    .get_json(key, S::state_name())
-                    .await
-                    .and_then(S::from_json)
-                    .map(Arc::new)
-            } else {
-                config
-                    .storage
-                    .get(key, TypeId::of::<S>())
-                    .await
-                    .and_then(|state| state.downcast::<S>().ok())
+            let name = config.state_name::<S>();
+            let lock = config.lock_for(key, TypeId::of::<S>());
+            let current = {
+                let _guard = lock.lock().await;
+                if config.storage.uses_json() {
+                    config
+                        .storage
+                        .get_json(key, name)
+                        .await
+                        .and_then(S::from_json)
+                        .map(Arc::new)
+                } else {
+                    config
+                        .storage
+                        .get(key, TypeId::of::<S>())
+                        .await
+                        .and_then(|state| state.downcast::<S>().ok())
+                }
             };
             Some(Flow {
                 storage: config.storage.clone(),
                 key,
+                name,
+                lock,
                 current,
             })
         })
