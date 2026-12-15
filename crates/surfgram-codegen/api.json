@@ -8701,7 +8701,7 @@
                         "$ref": "#/components/schemas/InputSwitchInlineQueryChosenChat"
                     },
                     "pay": {
-                        "description": "Specify *True*, to send a [Pay button](https://core.telegram.org/bots/api#payments). Substrings \"⭐\" and \"XTR\" in the buttons's text will be replaced with a Telegram Star icon. \n\n**NOTE:** This type of button **must** always be the first button in the first row and can only be used in invoice messages.",
+                        "description": "Specify *True*, to send a [Pay button](https://core.telegram.org/bots/api#payments). Substrings \"\u2b50\" and \"XTR\" in the buttons's text will be replaced with a Telegram Star icon. \n\n**NOTE:** This type of button **must** always be the first button in the first row and can only be used in invoice messages.",
                         "type": "boolean",
                         "const": true
                     },
@@ -8845,7 +8845,7 @@
                         "$ref": "#/components/schemas/SwitchInlineQueryChosenChat"
                     },
                     "pay": {
-                        "description": "Specify *True*, to send a [Pay button](https://core.telegram.org/bots/api#payments). Substrings \"⭐\" and \"XTR\" in the buttons's text will be replaced with a Telegram Star icon. \n\n**NOTE:** This type of button **must** always be the first button in the first row and can only be used in invoice messages.",
+                        "description": "Specify *True*, to send a [Pay button](https://core.telegram.org/bots/api#payments). Substrings \"\u2b50\" and \"XTR\" in the buttons's text will be replaced with a Telegram Star icon. \n\n**NOTE:** This type of button **must** always be the first button in the first row and can only be used in invoice messages.",
                         "type": "boolean",
                         "const": true
                     },
@@ -10086,19 +10086,19 @@
                 ],
                 "properties": {
                     "emoji": {
-                        "description": "Emoji on which the dice throw animation is based, currently can be \"🎲\", \"🎯\", \"🏀\", \"⚽\", \"🎳\", or \"🎰\"",
+                        "description": "Emoji on which the dice throw animation is based, currently can be \"\ud83c\udfb2\", \"\ud83c\udfaf\", \"\ud83c\udfc0\", \"\u26bd\", \"\ud83c\udfb3\", or \"\ud83c\udfb0\"",
                         "type": "string",
                         "enum": [
-                            "🎲",
-                            "🎯",
-                            "🏀",
-                            "⚽",
-                            "🎳",
-                            "🎰"
+                            "\ud83c\udfb2",
+                            "\ud83c\udfaf",
+                            "\ud83c\udfc0",
+                            "\u26bd",
+                            "\ud83c\udfb3",
+                            "\ud83c\udfb0"
                         ]
                     },
                     "value": {
-                        "description": "Value of the dice, 1-6 if *emoji* is \"🎲\", \"🎯\", or \"🎳\"; 1-5 if *emoji* is \"🏀\" or \"⚽\"; 1-64 if *emoji* is \"🎰\"",
+                        "description": "Value of the dice, 1-6 if *emoji* is \"\ud83c\udfb2\", \"\ud83c\udfaf\", or \"\ud83c\udfb3\"; 1-5 if *emoji* is \"\ud83c\udfc0\" or \"\u26bd\"; 1-64 if *emoji* is \"\ud83c\udfb0\"",
                         "type": "integer",
                         "format": "int32"
                     }
@@ -10111,7 +10111,7 @@
                             ],
                             "properties": {
                                 "emoji": {
-                                    "const": "🎲"
+                                    "const": "\ud83c\udfb2"
                                 }
                             }
                         },
@@ -10132,7 +10132,7 @@
                                 ],
                                 "properties": {
                                     "emoji": {
-                                        "const": "🎯"
+                                        "const": "\ud83c\udfaf"
                                     }
                                 }
                             },
@@ -10153,7 +10153,7 @@
                                     ],
                                     "properties": {
                                         "emoji": {
-                                            "const": "🏀"
+                                            "const": "\ud83c\udfc0"
                                         }
                                     }
                                 },
@@ -10174,7 +10174,7 @@
                                         ],
                                         "properties": {
                                             "emoji": {
-                                                "const": "⚽"
+                                                "const": "\u26bd"
                                             }
                                         }
                                     },
@@ -10195,7 +10195,7 @@
                                             ],
                                             "properties": {
                                                 "emoji": {
-                                                    "const": "🎳"
+                                                    "const": "\ud83c\udfb3"
                                                 }
                                             }
                                         },
@@ -10216,7 +10216,7 @@
                                                 ],
                                                 "properties": {
                                                     "emoji": {
-                                                        "const": "🎰"
+                                                        "const": "\ud83c\udfb0"
                                                     }
                                                 }
                                             },
@@ -10247,9 +10247,9 @@
                 ],
                 "properties": {
                     "emoji": {
-                        "description": "Emoji on which the dice throw animation is based, always \"🎲\"",
+                        "description": "Emoji on which the dice throw animation is based, always \"\ud83c\udfb2\"",
                         "type": "string",
-                        "const": "🎲"
+                        "const": "\ud83c\udfb2"
                     },
                     "value": {
                         "description": "Value of the dice, 1-6",
@@ -11548,7 +11548,7 @@
                         ]
                     },
                     "game": {
-                        "description": "Message is a game, information about the game. [More about games »](https://core.telegram.org/bots/api#games)",
+                        "description": "Message is a game, information about the game. [More about games \u00bb](https://core.telegram.org/bots/api#games)",
                         "$ref": "#/components/schemas/Game"
                     },
                     "poll": {
@@ -11568,7 +11568,7 @@
                         "$ref": "#/components/schemas/Checklist"
                     },
                     "invoice": {
-                        "description": "Message is an invoice for a [payment](https://core.telegram.org/bots/api#payments), information about the invoice. [More about payments »](https://core.telegram.org/bots/api#payments)",
+                        "description": "Message is an invoice for a [payment](https://core.telegram.org/bots/api#payments), information about the invoice. [More about payments \u00bb](https://core.telegram.org/bots/api#payments)",
                         "$ref": "#/components/schemas/Invoice"
                     },
                     "giveaway": {
@@ -11792,7 +11792,7 @@
                         ]
                     },
                     "game": {
-                        "description": "Message is a game, information about the game. [More about games »](https://core.telegram.org/bots/api#games)",
+                        "description": "Message is a game, information about the game. [More about games \u00bb](https://core.telegram.org/bots/api#games)",
                         "$ref": "#/components/schemas/Game"
                     },
                     "poll": {
@@ -11812,7 +11812,7 @@
                         "$ref": "#/components/schemas/Checklist"
                     },
                     "invoice": {
-                        "description": "Message is an invoice for a [payment](https://core.telegram.org/bots/api#payments), information about the invoice. [More about payments »](https://core.telegram.org/bots/api#payments)",
+                        "description": "Message is an invoice for a [payment](https://core.telegram.org/bots/api#payments), information about the invoice. [More about payments \u00bb](https://core.telegram.org/bots/api#payments)",
                         "$ref": "#/components/schemas/Invoice"
                     },
                     "video_chat_scheduled": {
@@ -11956,11 +11956,11 @@
                         "$ref": "#/components/schemas/ManagedBotCreated"
                     },
                     "successful_payment": {
-                        "description": "Message is a service message about a successful payment, information about the payment. [More about payments »](https://core.telegram.org/bots/api#payments)",
+                        "description": "Message is a service message about a successful payment, information about the payment. [More about payments \u00bb](https://core.telegram.org/bots/api#payments)",
                         "$ref": "#/components/schemas/SuccessfulPayment"
                     },
                     "refunded_payment": {
-                        "description": "Message is a service message about a refunded payment, information about the payment. [More about payments »](https://core.telegram.org/bots/api#payments)",
+                        "description": "Message is a service message about a refunded payment, information about the payment. [More about payments \u00bb](https://core.telegram.org/bots/api#payments)",
                         "$ref": "#/components/schemas/RefundedPayment"
                     },
                     "giveaway_created": {
@@ -12051,7 +12051,7 @@
                         "$ref": "#/components/schemas/ChatShared"
                     },
                     "connected_website": {
-                        "description": "The domain name of the website on which the user has logged in. [More about Telegram Login »](https://core.telegram.org/widgets/login)",
+                        "description": "The domain name of the website on which the user has logged in. [More about Telegram Login \u00bb](https://core.telegram.org/widgets/login)",
                         "type": "string"
                     },
                     "write_access_allowed": {
@@ -21795,7 +21795,7 @@
             },
             "KeyboardButtonRequestUsers": {
                 "type": "object",
-                "description": "This object defines the criteria used to request suitable users. Information about the selected users will be shared with the bot when the corresponding button is pressed. [More about requesting users »](https://core.telegram.org/bots/features#chat-and-user-selection)",
+                "description": "This object defines the criteria used to request suitable users. Information about the selected users will be shared with the bot when the corresponding button is pressed. [More about requesting users \u00bb](https://core.telegram.org/bots/features#chat-and-user-selection)",
                 "required": [
                     "request_id"
                 ],
@@ -21837,7 +21837,7 @@
             },
             "KeyboardButtonRequestChat": {
                 "type": "object",
-                "description": "This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted requested rights in the chat if appropriate. [More about requesting chats »](https://core.telegram.org/bots/features#chat-and-user-selection).",
+                "description": "This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted requested rights in the chat if appropriate. [More about requesting chats \u00bb](https://core.telegram.org/bots/features#chat-and-user-selection).",
                 "required": [
                     "request_id"
                 ],
@@ -22003,7 +22003,7 @@
                 ],
                 "properties": {
                     "sticker": {
-                        "description": "The added sticker. Pass a *file_id* as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new file using multipart/form-data under &lt;file_attach_name&gt; name. Animated and video stickers can't be uploaded via HTTP URL. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "The added sticker. Pass a *file_id* as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new file using multipart/form-data under &lt;file_attach_name&gt; name. Animated and video stickers can't be uploaded via HTTP URL. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -22078,7 +22078,7 @@
                         "type": "boolean"
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -22129,7 +22129,7 @@
                         "type": "boolean"
                     },
                     "media": {
-                        "description": "Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
+                        "description": "Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -22139,7 +22139,7 @@
                         "const": "live_photo"
                     },
                     "photo": {
-                        "description": "The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
+                        "description": "The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     }
@@ -22184,12 +22184,12 @@
                         "type": "boolean"
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "type": {
@@ -22213,7 +22213,7 @@
                         "format": "int32"
                     },
                     "cover": {
-                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -22267,12 +22267,12 @@
                         "type": "boolean"
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "type": {
@@ -22328,12 +22328,12 @@
                         }
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "type": {
@@ -22387,12 +22387,12 @@
                         }
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "type": {
@@ -22604,12 +22604,12 @@
                 ],
                 "properties": {
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a .WEBP sticker from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a .WEBP sticker from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "type": {
@@ -22671,12 +22671,12 @@
                 ],
                 "properties": {
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "width": {
@@ -22706,12 +22706,12 @@
                 ],
                 "properties": {
                     "media": {
-                        "description": "Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
+                        "description": "Video of the live photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "width": {
@@ -22730,7 +22730,7 @@
                         "const": "live_photo"
                     },
                     "photo": {
-                        "description": "The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
+                        "description": "The static photo to send. Pass a file_id to send a file that exists on the Telegram servers (recommended) or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     }
@@ -22745,12 +22745,12 @@
                 ],
                 "properties": {
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files)",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files)",
                         "type": "string"
                     },
                     "width": {
@@ -22778,7 +22778,7 @@
                         "type": "boolean"
                     },
                     "cover": {
-                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -22826,7 +22826,7 @@
                         "const": "photo"
                     },
                     "photo": {
-                        "description": "The photo to post as a story. The photo must be of the size 1080x1920 and must not exceed 10 MB. The photo can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
+                        "description": "The photo to post as a story. The photo must be of the size 1080x1920 and must not exceed 10 MB. The photo can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
                         "type": "string",
                         "pattern": "^attach://."
                     }
@@ -22846,7 +22846,7 @@
                         "const": "video"
                     },
                     "video": {
-                        "description": "The video to post as a story. The video must be of the size 720x1280, streamable, encoded with H.265 codec, with key frames added each second in the MPEG4 format, and must not exceed 30 MB. The video can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the video was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
+                        "description": "The video to post as a story. The video must be of the size 720x1280, streamable, encoded with H.265 codec, with key frames added each second in the MPEG4 format, and must not exceed 30 MB. The video can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the video was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
                         "type": "string",
                         "pattern": "^attach://."
                     },
@@ -25305,7 +25305,7 @@
                         "const": "static"
                     },
                     "photo": {
-                        "description": "The static profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
+                        "description": "The static profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
                         "type": "string",
                         "pattern": "^attach://."
                     }
@@ -25325,7 +25325,7 @@
                         "const": "animated"
                     },
                     "animation": {
-                        "description": "The animated profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
+                        "description": "The animated profile photo. Profile photos can't be reused and can only be uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the photo was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must start with \"attach://\".",
                         "type": "string",
                         "pattern": "^attach://."
                     },
@@ -25523,7 +25523,7 @@
                         }
                     },
                     "media": {
-                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
+                        "description": "File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Must be non-empty.",
                         "type": "string",
                         "minLength": 1
                     },
@@ -28962,11 +28962,11 @@
                 ],
                 "properties": {
                     "animation": {
-                        "description": "Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     },
                     "duration": {
@@ -29114,11 +29114,11 @@
                 ],
                 "properties": {
                     "audio": {
-                        "description": "Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     },
                     "duration": {
@@ -29256,11 +29256,11 @@
                 ],
                 "properties": {
                     "document": {
-                        "description": "File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     },
                     "disable_content_type_detection": {
@@ -29390,11 +29390,11 @@
                 ],
                 "properties": {
                     "live_photo": {
-                        "description": "Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. If a String, must be non-empty.",
+                        "description": "Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "photo": {
-                        "description": "The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. If a String, must be non-empty.",
+                        "description": "The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending live photos by a URL is currently unsupported. If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "caption": {
@@ -29527,7 +29527,7 @@
                 ],
                 "properties": {
                     "photo": {
-                        "description": "Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "caption": {
@@ -29660,11 +29660,11 @@
                 ],
                 "properties": {
                     "video": {
-                        "description": "Video to send. Pass a file_id as String to send a video that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new video using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Video to send. Pass a file_id as String to send a video that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new video using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     },
                     "duration": {
@@ -29683,7 +29683,7 @@
                         "format": "int32"
                     },
                     "cover": {
-                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass \"attach://&lt;file_attach_name&gt;\" to upload a new one using multipart/form-data under &lt;file_attach_name&gt; name. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "start_timestamp": {
@@ -29825,11 +29825,11 @@
                 ],
                 "properties": {
                     "video_note": {
-                        "description": "Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Sending video notes by a URL is currently unsupported. If a String, must be non-empty.",
+                        "description": "Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Sending video notes by a URL is currently unsupported. If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "thumbnail": {
-                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass \"attach://&lt;file_attach_name&gt;\" if the thumbnail was uploaded using multipart/form-data under &lt;file_attach_name&gt;. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     },
                     "duration": {
@@ -29939,7 +29939,7 @@
                 ],
                 "properties": {
                     "voice": {
-                        "description": "Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
+                        "description": "Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "duration": {
@@ -30540,17 +30540,17 @@
                 ],
                 "properties": {
                     "emoji": {
-                        "description": "Emoji on which the dice throw animation is based. Currently, must be one of \"🎲\", \"🎯\", \"🏀\", \"⚽\", \"🎳\", or \"🎰\". Dice can have values 1-6 for \"🎲\", \"🎯\" and \"🎳\", values 1-5 for \"🏀\" and \"⚽\", and values 1-64 for \"🎰\". Defaults to \"🎲\".",
+                        "description": "Emoji on which the dice throw animation is based. Currently, must be one of \"\ud83c\udfb2\", \"\ud83c\udfaf\", \"\ud83c\udfc0\", \"\u26bd\", \"\ud83c\udfb3\", or \"\ud83c\udfb0\". Dice can have values 1-6 for \"\ud83c\udfb2\", \"\ud83c\udfaf\" and \"\ud83c\udfb3\", values 1-5 for \"\ud83c\udfc0\" and \"\u26bd\", and values 1-64 for \"\ud83c\udfb0\". Defaults to \"\ud83c\udfb2\".",
                         "type": "string",
                         "enum": [
-                            "🎲",
-                            "🎯",
-                            "🏀",
-                            "⚽",
-                            "🎳",
-                            "🎰"
+                            "\ud83c\udfb2",
+                            "\ud83c\udfaf",
+                            "\ud83c\udfc0",
+                            "\u26bd",
+                            "\ud83c\udfb3",
+                            "\ud83c\udfb0"
                         ],
-                        "default": "🎲"
+                        "default": "\ud83c\udfb2"
                     },
                     "chat_id": {
                         "description": "Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`, if a String, must be non-empty",
@@ -32349,7 +32349,7 @@
                 ],
                 "properties": {
                     "sticker": {
-                        "description": "Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Video and animated stickers can't be sent via an HTTP URL. If a String, must be non-empty.",
+                        "description": "Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Video and animated stickers can't be sent via an HTTP URL. If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "emoji": {
@@ -32501,7 +32501,7 @@
                         ]
                     },
                     "sticker": {
-                        "description": "A file with the sticker in .WEBP, .PNG, .TGS, or .WEBM format. See [https://core.telegram.org/stickers](https://core.telegram.org/stickers) for technical requirements. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
+                        "description": "A file with the sticker in .WEBP, .PNG, .TGS, or .WEBM format. See [https://core.telegram.org/stickers](https://core.telegram.org/stickers) for technical requirements. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). If a String, must start with \"attach://\".",
                         "$ref": "#/components/schemas/UploadInput"
                     }
                 }
@@ -32658,7 +32658,7 @@
                         "type": "string"
                     },
                     "thumbnail": {
-                        "description": "A **.WEBP** or **.PNG** image with the thumbnail, must be up to 128 kilobytes in size and have a width and height of exactly 100px, or a **.TGS** animation with a thumbnail up to 32 kilobytes in size (see [https://core.telegram.org/stickers#animation-requirements](https://core.telegram.org/stickers#animation-requirements) for animated sticker technical requirements), or a **.WEBM** video with the thumbnail up to 32 kilobytes in size; see [https://core.telegram.org/stickers#video-requirements](https://core.telegram.org/stickers#video-requirements) for video sticker technical requirements. Pass a *file_id* as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files »](https://core.telegram.org/bots/api#sending-files). Animated and video sticker set thumbnails can't be uploaded via HTTP URL. If omitted, then the thumbnail is dropped and the first sticker is used as the thumbnail. If a String, must be non-empty.",
+                        "description": "A **.WEBP** or **.PNG** image with the thumbnail, must be up to 128 kilobytes in size and have a width and height of exactly 100px, or a **.TGS** animation with a thumbnail up to 32 kilobytes in size (see [https://core.telegram.org/stickers#animation-requirements](https://core.telegram.org/stickers#animation-requirements) for animated sticker technical requirements), or a **.WEBM** video with the thumbnail up to 32 kilobytes in size; see [https://core.telegram.org/stickers#video-requirements](https://core.telegram.org/stickers#video-requirements) for video sticker technical requirements. Pass a *file_id* as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. [More information on Sending Files \u00bb](https://core.telegram.org/bots/api#sending-files). Animated and video sticker set thumbnails can't be uploaded via HTTP URL. If omitted, then the thumbnail is dropped and the first sticker is used as the thumbnail. If a String, must be non-empty.",
                         "$ref": "#/components/schemas/FileInput"
                     },
                     "format": {
