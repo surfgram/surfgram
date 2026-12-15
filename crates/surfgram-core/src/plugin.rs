@@ -112,6 +112,12 @@ pub trait Plugin: Send + Sync + 'static {
     fn id(&self) -> Option<&'static str> {
         None
     }
+
+    /// Execution/install order (lower runs first). Plugins with the same order
+    /// keep insertion order.
+    fn order(&self) -> i32 {
+        0
+    }
 }
 
 /// A plugin that installs itself as soon as its crate is linked into the binary.
@@ -173,6 +179,7 @@ impl Bot {
             plugins.retain(|existing| existing.id() != Some(id));
         }
         plugins.push(Arc::new(plugin));
+        plugins.sort_by_key(|p| p.order());
         drop(plugins);
         self
     }
