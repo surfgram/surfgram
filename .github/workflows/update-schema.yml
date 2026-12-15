@@ -2,11 +2,12 @@ name: Update Bot API schema
 
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "0 16 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: update-schema-rust
@@ -29,10 +30,12 @@ jobs:
           mv /tmp/api.json crates/surfgram-codegen/api.json
 
       - name: Commit schema update
+        id: commit
         shell: bash
         run: |
           set -euo pipefail
           if git diff --quiet -- crates/surfgram-codegen/api.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Schema unchanged"
             exit 0
           fi
@@ -41,3 +44,13 @@ jobs:
           git add crates/surfgram-codegen/api.json
           git commit -m "chore: update bot api schema"
           git push origin HEAD:rust
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger release workflow
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run publish.yml --ref rust
