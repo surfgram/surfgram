@@ -266,15 +266,26 @@ impl Entities {
     /// This enables overlapping/nested entities (for example bold + italic over
     /// the same range, or a link inside a blockquote) when the flat builder
     /// methods are not enough.
-    pub fn span(mut self, offset: i32, length: i32, kind: EntityKind) -> Self {
-        if length > 0 {
-            self.entities.push(Entity {
-                offset,
-                length,
-                kind,
-            });
+    pub fn span(self, offset: i32, length: i32, kind: EntityKind) -> Self {
+        self.try_span(offset, length, kind).unwrap_or_else(|e| e)
+    }
+
+    /// Adds a raw entity span with bounds validation.
+    ///
+    /// Returns `Err(self)` when the range is invalid.
+    pub fn try_span(mut self, offset: i32, length: i32, kind: EntityKind) -> Result<Self, Self> {
+        let end = offset.checked_add(length);
+        let valid =
+            length > 0 && offset >= 0 && end.is_some_and(|end| end <= self.utf16_len as i32);
+        if !valid {
+            return Err(self);
         }
-        self
+        self.entities.push(Entity {
+            offset,
+            length,
+            kind,
+        });
+        Ok(self)
     }
 
     /// Merges another built [`Entities`] value into this builder.

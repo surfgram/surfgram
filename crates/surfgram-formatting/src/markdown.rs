@@ -293,7 +293,7 @@ impl Markdown {
 
     fn code_block(mut self, language: Option<&str>, code: &str) -> Self {
         self.out.push_str("```");
-        if let Some(language) = language {
+        if let Some(language) = language.filter(|lang| is_safe_code_language(lang)) {
             self.out.push_str(language);
         }
         self.out.push('\n');
@@ -304,6 +304,14 @@ impl Markdown {
         self.out.push_str("```");
         self
     }
+}
+
+fn is_safe_code_language(language: &str) -> bool {
+    !language.is_empty()
+        && language.len() <= 64
+        && language
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '+' | '-' | '.' | '#'))
 }
 
 impl fmt::Display for Markdown {
