@@ -18,4 +18,3 @@ proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["full"] }
 prettyplease = "0.2"
-ureq = { version = "2.10", default-features = false, features = ["tls", "gzip", "proxy-from-env", "socks-proxy"] }
