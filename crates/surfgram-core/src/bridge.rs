@@ -1,4 +1,4 @@
-﻿//! Conversions from [`surfgram_formatting`] values to generated Bot API types.
+//! Conversions from [`surfgram_formatting`] values to generated Bot API types.
 //!
 //! The formatting crate is independent from the generated API, so the bridge
 //! lives here: it is compiled only once, together with the types it converts
@@ -96,4 +96,3 @@ impl From<Entity> for InputMessageEntity {
         converted
     }
 }
-

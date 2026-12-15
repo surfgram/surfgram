@@ -1,4 +1,4 @@
-﻿use std::any::{Any, TypeId};
+use std::any::{Any, TypeId};
 use std::collections::HashMap;
 #[cfg(feature = "sqlite-storage")]
 use std::path::PathBuf;
@@ -105,7 +105,12 @@ fn conversation(update: &Update) -> Option<(Option<i64>, Option<i64>)> {
 /// Where states are kept. Implement it to use a database.
 pub trait FsmStorage: Send + Sync + 'static {
     fn get(&self, key: Key, state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>>;
-    fn set(&self, key: Key, state: TypeId, value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, Result<(), String>>;
+    fn set(
+        &self,
+        key: Key,
+        state: TypeId,
+        value: Arc<dyn Any + Send + Sync>,
+    ) -> BoxFuture<'_, Result<(), String>>;
     fn clear(&self, key: Key, state: TypeId) -> BoxFuture<'_, Result<(), String>>;
 
     /// JSON path for persistent storages. Return `true` from [`uses_json`](Self::uses_json)
@@ -113,7 +118,12 @@ pub trait FsmStorage: Send + Sync + 'static {
     fn get_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
         Box::pin(async { None })
     }
-    fn set_json(&self, _key: Key, _name: &'static str, _value: serde_json::Value) -> BoxFuture<'_, Result<(), String>> {
+    fn set_json(
+        &self,
+        _key: Key,
+        _name: &'static str,
+        _value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
     fn clear_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, Result<(), String>> {
@@ -142,7 +152,12 @@ impl FsmStorage for MemoryStorage {
         })
     }
 
-    fn set(&self, key: Key, state: TypeId, value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, Result<(), String>> {
+    fn set(
+        &self,
+        key: Key,
+        state: TypeId,
+        value: Arc<dyn Any + Send + Sync>,
+    ) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
             self.states
                 .lock()
@@ -209,7 +224,12 @@ impl FsmStorage for SqliteStorage {
     fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
         Box::pin(async { None })
     }
-    fn set(&self, _key: Key, _state: TypeId, _value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, Result<(), String>> {
+    fn set(
+        &self,
+        _key: Key,
+        _state: TypeId,
+        _value: Arc<dyn Any + Send + Sync>,
+    ) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
     fn clear(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Result<(), String>> {
@@ -254,7 +274,12 @@ impl FsmStorage for SqliteStorage {
             }
         })
     }
-    fn set_json(&self, key: Key, name: &'static str, value: serde_json::Value) -> BoxFuture<'_, Result<(), String>> {
+    fn set_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
         let path_key = key.storage_key(name);
         let path = self.path.clone();
         Box::pin(async move {
@@ -319,7 +344,15 @@ impl RedisStorage {
     }
 
     fn redis_key(&self, key: Key, name: &str) -> String {
-        format!("{}:{}:{}:{}", self.prefix, key.chat.map(|v| v.to_string()).unwrap_or_else(|| "_".into()), key.user, name)
+        format!(
+            "{}:{}:{}:{}",
+            self.prefix,
+            key.chat
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "_".into()),
+            key.user,
+            name
+        )
     }
 }
 
@@ -328,43 +361,80 @@ impl FsmStorage for RedisStorage {
     fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
         Box::pin(async { None })
     }
-    fn set(&self, _key: Key, _state: TypeId, _value: Arc<dyn Any + Send + Sync>) -> BoxFuture<'_, Result<(), String>> {
+    fn set(
+        &self,
+        _key: Key,
+        _state: TypeId,
+        _value: Arc<dyn Any + Send + Sync>,
+    ) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
     fn clear(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
-    fn uses_json(&self) -> bool { true }
+    fn uses_json(&self) -> bool {
+        true
+    }
     fn get_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
         let client = self.client.clone();
         let redis_key = self.redis_key(key, name);
         Box::pin(async move {
             let mut conn = match client.get_multiplexed_async_connection().await {
                 Ok(c) => c,
-                Err(err) => { tracing::warn!(error = %err, "redis fsm connect failed"); return None; }
+                Err(err) => {
+                    tracing::warn!(error = %err, "redis fsm connect failed");
+                    return None;
+                }
             };
-            let raw: Option<String> = match redis::cmd("GET").arg(&redis_key).query_async(&mut conn).await {
+            let raw: Option<String> = match redis::cmd("GET")
+                .arg(&redis_key)
+                .query_async(&mut conn)
+                .await
+            {
                 Ok(v) => v,
-                Err(err) => { tracing::warn!(error = %err, "redis fsm get failed"); return None; }
+                Err(err) => {
+                    tracing::warn!(error = %err, "redis fsm get failed");
+                    return None;
+                }
             };
             raw.and_then(|s| serde_json::from_str(&s).ok())
         })
     }
-    fn set_json(&self, key: Key, name: &'static str, value: serde_json::Value) -> BoxFuture<'_, Result<(), String>> {
+    fn set_json(
+        &self,
+        key: Key,
+        name: &'static str,
+        value: serde_json::Value,
+    ) -> BoxFuture<'_, Result<(), String>> {
         let client = self.client.clone();
         let redis_key = self.redis_key(key, name);
         Box::pin(async move {
-            let mut conn = client.get_multiplexed_async_connection().await.map_err(|e| e.to_string())?;
+            let mut conn = client
+                .get_multiplexed_async_connection()
+                .await
+                .map_err(|e| e.to_string())?;
             let raw = serde_json::to_string(&value).map_err(|e| e.to_string())?;
-            redis::cmd("SET").arg(&redis_key).arg(raw).query_async::<()>(&mut conn).await.map_err(|e| e.to_string())
+            redis::cmd("SET")
+                .arg(&redis_key)
+                .arg(raw)
+                .query_async::<()>(&mut conn)
+                .await
+                .map_err(|e| e.to_string())
         })
     }
     fn clear_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Result<(), String>> {
         let client = self.client.clone();
         let redis_key = self.redis_key(key, name);
         Box::pin(async move {
-            let mut conn = client.get_multiplexed_async_connection().await.map_err(|e| e.to_string())?;
-            redis::cmd("DEL").arg(&redis_key).query_async::<()>(&mut conn).await.map_err(|e| e.to_string())
+            let mut conn = client
+                .get_multiplexed_async_connection()
+                .await
+                .map_err(|e| e.to_string())?;
+            redis::cmd("DEL")
+                .arg(&redis_key)
+                .query_async::<()>(&mut conn)
+                .await
+                .map_err(|e| e.to_string())
         })
     }
 }
@@ -470,7 +540,11 @@ impl<S: Fsm> Flow<S> {
     pub async fn set(&self, state: S) {
         let result = if self.storage.uses_json() {
             match state.to_json() {
-                Some(value) => self.storage.set_json(self.key, S::state_name(), value).await,
+                Some(value) => {
+                    self.storage
+                        .set_json(self.key, S::state_name(), value)
+                        .await
+                }
                 None => Err("fsm state serialization returned None".to_string()),
             }
         } else {

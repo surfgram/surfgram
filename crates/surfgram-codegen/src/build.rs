@@ -64,7 +64,6 @@ fn bundled_schema(out_dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
     Err("no Bot API schema available (no cached schema, no network access, and no bundled api.json)".into())
 }
 
-
 fn valid_schema(path: &Path) -> bool {
     fs::read_to_string(path)
         .ok()

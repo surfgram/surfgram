@@ -220,7 +220,8 @@ impl Dispatcher {
             async move {
                 let _permit = permit;
                 let transport = bot.api.transport.clone();
-                crate::runtime::scope_transport(transport, dispatcher.process_update(update, bot)).await;
+                crate::runtime::scope_transport(transport, dispatcher.process_update(update, bot))
+                    .await;
             }
             .instrument(span),
         );

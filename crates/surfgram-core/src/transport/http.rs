@@ -418,7 +418,11 @@ fn can_retry_method_error(method: &str, error: &Error) -> bool {
     let idempotent = is_idempotent_method(method);
     match error {
         // 429 is an explicit "retry later" signal; server did not process the request normally.
-        Error::Api(api) => api.retry_after().is_some() || api.code() == 429 || (idempotent && (500..600).contains(&api.code())),
+        Error::Api(api) => {
+            api.retry_after().is_some()
+                || api.code() == 429
+                || (idempotent && (500..600).contains(&api.code()))
+        }
         Error::Http { status, .. } => *status == 429 || (idempotent && (500..600).contains(status)),
         // Network errors may happen after the request was sent; only retry idempotent methods.
         Error::Network(_) => idempotent,

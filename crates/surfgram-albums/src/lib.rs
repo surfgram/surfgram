@@ -1,4 +1,4 @@
-﻿//! Album (media group) collector plugin for surfgram.
+//! Album (media group) collector plugin for surfgram.
 //!
 //! Telegram delivers media-group items as separate `message` updates sharing the
 //! same `media_group_id`. This plugin buffers them, waits a short debounce, and
@@ -22,7 +22,10 @@ use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use surfgram::{Animation, Audio, Bot, BoxFuture, Context, Document, FromContext, Message, PhotoSize, Plugin, PluginFlow, Video, VideoNote, Voice};
+use surfgram::{
+    Animation, Audio, Bot, BoxFuture, Context, Document, FromContext, Message, PhotoSize, Plugin,
+    PluginFlow, Video, VideoNote, Voice,
+};
 
 /// One media item from an album message.
 #[derive(Clone, Debug)]
@@ -96,38 +99,60 @@ impl Album {
         self.messages
             .iter()
             .filter_map(|m| m.photo.as_deref())
-            .filter_map(|sizes| sizes.iter().max_by_key(|s| (s.width, s.height, s.file_size.unwrap_or(0))))
+            .filter_map(|sizes| {
+                sizes
+                    .iter()
+                    .max_by_key(|s| (s.width, s.height, s.file_size.unwrap_or(0)))
+            })
             .collect()
     }
 
     /// All videos in album order.
     pub fn videos(&self) -> Vec<&Video> {
-        self.messages.iter().filter_map(|m| m.video.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.video.as_deref())
+            .collect()
     }
 
     /// All audios in album order.
     pub fn audios(&self) -> Vec<&Audio> {
-        self.messages.iter().filter_map(|m| m.audio.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.audio.as_deref())
+            .collect()
     }
 
     /// All documents in album order.
     pub fn documents(&self) -> Vec<&Document> {
-        self.messages.iter().filter_map(|m| m.document.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.document.as_deref())
+            .collect()
     }
 
     /// All animations in album order.
     pub fn animations(&self) -> Vec<&Animation> {
-        self.messages.iter().filter_map(|m| m.animation.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.animation.as_deref())
+            .collect()
     }
 
     /// All video notes in album order.
     pub fn video_notes(&self) -> Vec<&VideoNote> {
-        self.messages.iter().filter_map(|m| m.video_note.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.video_note.as_deref())
+            .collect()
     }
 
     /// All voice messages in album order.
     pub fn voices(&self) -> Vec<&Voice> {
-        self.messages.iter().filter_map(|m| m.voice.as_deref()).collect()
+        self.messages
+            .iter()
+            .filter_map(|m| m.voice.as_deref())
+            .collect()
     }
 
     /// Typed media items in album order (one per message, when present).

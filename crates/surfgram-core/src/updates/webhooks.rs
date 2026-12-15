@@ -368,7 +368,8 @@ async fn serve(
     body_limit: usize,
     shutdown: Option<BoxFuture<'static, ()>>,
 ) -> Result<(), Error> {
-    let (listener, router, dispatcher) = prepare(bot, &bind, secret_token, path, health_path, body_limit).await?;
+    let (listener, router, dispatcher) =
+        prepare(bot, &bind, secret_token, path, health_path, body_limit).await?;
     run_server(listener, router, dispatcher, shutdown).await
 }
 

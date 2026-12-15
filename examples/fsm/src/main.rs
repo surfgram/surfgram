@@ -1,6 +1,6 @@
-﻿use serde::{Deserialize, Serialize};
-use surfgram::{Bot, Message};
+use serde::{Deserialize, Serialize};
 use surfgram::fsm::*;
+use surfgram::{Bot, Message};
 
 // For persistent storages (File/Redis) the state must be serializable.
 // MemoryStorage works with any Fsm state.

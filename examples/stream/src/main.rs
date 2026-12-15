@@ -1,6 +1,6 @@
-﻿use surfgram::stream::MessageStreamExt;
-use surfgram::{Bot, Message};
 use std::time::Duration;
+use surfgram::stream::MessageStreamExt;
+use surfgram::{Bot, Message};
 
 #[surfgram::on_message("/stream")]
 async fn stream_demo(message: Message) -> Result<(), surfgram::Error> {

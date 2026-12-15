@@ -1,4 +1,4 @@
-﻿use surfgram::{Album, AlbumMedia, Bot, Message};
+use surfgram::{Album, AlbumMedia, Bot, Message};
 
 #[surfgram::on_message]
 async fn on_album(message: Message, album: Album) -> Result<(), surfgram::Error> {
@@ -14,7 +14,10 @@ async fn on_album(message: Message, album: Album) -> Result<(), surfgram::Error>
             AlbumMedia::Photo(sizes) => {
                 let best = sizes.iter().max_by_key(|s| s.width * s.height);
                 if let Some(p) = best {
-                    lines.push(format!("photo {}x{} file_id={}", p.width, p.height, p.file_id));
+                    lines.push(format!(
+                        "photo {}x{} file_id={}",
+                        p.width, p.height, p.file_id
+                    ));
                 }
             }
             AlbumMedia::Video(v) => lines.push(format!("video file_id={}", v.file_id)),

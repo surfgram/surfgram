@@ -1,4 +1,4 @@
-﻿use std::fmt;
+use std::fmt;
 
 /// The formatting or semantic meaning applied to an [`Entity`] range.
 ///
@@ -284,10 +284,11 @@ impl Entities {
         let shift = self.utf16_len as i32;
         self.text.push_str(&other.text);
         self.utf16_len += other.utf16_len;
-        self.entities.extend(other.entities.into_iter().map(|mut e| {
-            e.offset += shift;
-            e
-        }));
+        self.entities
+            .extend(other.entities.into_iter().map(|mut e| {
+                e.offset += shift;
+                e
+            }));
         self
     }
 

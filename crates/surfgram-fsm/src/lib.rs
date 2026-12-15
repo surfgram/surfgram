@@ -1,4 +1,4 @@
-﻿//! Finite-state machines for surfgram.
+//! Finite-state machines for surfgram.
 //!
 //! Plugin crate behind the `fsm` feature (or as a direct dependency).
 //! Provides `#[derive(Fsm)]`, `Flow<T>`, and `#[on_state(...)]`.
@@ -16,11 +16,11 @@ extern crate surfgram_core as surfgram;
 
 mod fsm;
 
-pub use fsm::{Flow, Fsm, FsmPlugin, FsmStorage, Key, MemoryStorage, Scope};
-#[cfg(feature = "sqlite-storage")]
-pub use fsm::SqliteStorage;
 #[cfg(feature = "redis-storage")]
 pub use fsm::RedisStorage;
+#[cfg(feature = "sqlite-storage")]
+pub use fsm::SqliteStorage;
+pub use fsm::{Flow, Fsm, FsmPlugin, FsmStorage, Key, MemoryStorage, Scope};
 pub use surfgram_fsm_derive::{on_state, Fsm};
 
 #[doc(hidden)]
