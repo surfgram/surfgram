@@ -52,6 +52,24 @@ jobs:
             sed -i -E "s/version = \"${old}\"/version = \"${new}\"/g" "$f"
           done
 
+          NEW_VERSION="$new" python3 - <<'PY'
+          import glob, re, pathlib, os
+          new = os.environ['NEW_VERSION']
+          for path in glob.glob('crates/*/Cargo.toml') + glob.glob('examples/*/Cargo.toml'):
+              text = pathlib.Path(path).read_text(encoding='utf-8')
+              def repl(m):
+                  s = m.group(0)
+                  if 'path = "../surfgram' not in s:
+                      return s
+                  # Keep facade dev-deps on a published version to avoid publish cycles.
+                  if 'path = "../surfgram"' in s:
+                      return s
+                  return re.sub(r'version\s*=\s*"[^"]+"', f'version = "{new}"', s, count=1)
+              text2 = re.sub(r'\{[^}]*path\s*=\s*"../surfgram[^}]*\}', repl, text)
+              if text2 != text:
+                  pathlib.Path(path).write_text(text2, encoding='utf-8')
+          PY
+
           echo "Bumped $old -> $new"
 
       - name: Commit and push
