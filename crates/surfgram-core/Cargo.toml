@@ -29,7 +29,7 @@ tracing = "0.1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", features = ["testing"] }
+surfgram = { path = "../surfgram", version = "0.1.6", features = ["testing", "formatting"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [build-dependencies]

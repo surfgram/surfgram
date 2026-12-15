@@ -12,10 +12,10 @@ keywords = ["telegram", "bot", "albums", "media-group", "plugin"]
 categories = ["api-bindings", "web-programming"]
 
 [dependencies]
-surfgram-core = { path = "../surfgram-core", version = "0.1.11", default-features = false }
+surfgram-core = { path = "../surfgram-core", version = "0.1.20", default-features = false }
 inventory = "0.3"
 tokio = { version = "1", features = ["time", "sync"] }
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", features = ["albums", "testing"] }
+surfgram = { path = "../surfgram", version = "0.1.6", features = ["albums", "testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

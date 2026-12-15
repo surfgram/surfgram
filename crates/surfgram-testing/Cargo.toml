@@ -17,7 +17,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", features = ["testing"] }
+surfgram = { path = "../surfgram", version = "0.1.6", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [build-dependencies]

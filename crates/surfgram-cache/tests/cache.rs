@@ -1,5 +1,5 @@
-use surfgram::cache::{Cache, CachePlugin};
-use surfgram::Bot;
+use surfgram_cache::{Cache, CachePlugin};
+use surfgram_core::Bot;
 
 #[test]
 fn plugin_installs_cache() {
