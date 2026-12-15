@@ -36,7 +36,7 @@
 //!
 //! ## Custom codecs and signing
 //!
-//! - [`CallbackData::encode_with`] / [`decode_with`] accept any [`CallbackCodec`].
+//! - [`CallbackData::encode_with`] / [`CallbackData::decode_with`] accept any [`CallbackCodec`].
 //! - [`SignedCallbackData`] appends an HMAC signature ([`HmacSha256`] or custom [`Signer`]).
 
 extern crate self as surfgram_callback_codec;
