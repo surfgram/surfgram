@@ -329,10 +329,14 @@ fn struct_from_body(fields: &Fields, codec: &TokenStream2) -> syn::Result<TokenS
         Fields::Unit => quote! { Self },
     };
 
-    // A type without fields has an empty body; there is nothing to decode and
-    // nothing that could be left over.
+    // A type without fields has an empty body, but trailing bytes are invalid.
     if fields.iter().next().is_none() {
         return Ok(quote! {
+            if !__surfgram_body.is_empty() {
+                return ::core::result::Result::Err(
+                    #codec::CallbackError::trailing(__surfgram_body),
+                );
+            }
             ::core::result::Result::Ok(#construct)
         });
     }

@@ -36,16 +36,40 @@ fn split_template(pattern: &str) -> Vec<Segment> {
 
 pub(crate) fn match_template(text: &str, pattern: &str) -> Option<Vec<(String, String)>> {
     let segs = split_template(pattern);
+    if segs
+        .windows(2)
+        .any(|w| matches!(w[0], Segment::Param(_)) && matches!(w[1], Segment::Param(_)))
+    {
+        return None;
+    }
     let mut captures = Vec::new();
     let mut pos = 0;
 
     for (i, seg) in segs.iter().enumerate() {
         match seg {
             Segment::Lit(lit) => {
-                if !text[pos..].starts_with(lit.as_str()) {
-                    return None;
+                if i == 0 && lit.starts_with('/') && text.starts_with('/') {
+                    let lit_cmd_end = lit.find(char::is_whitespace).unwrap_or(lit.len());
+                    let (lit_cmd, lit_rest) = lit.split_at(lit_cmd_end);
+                    let text_cmd_end = text[pos..]
+                        .find(char::is_whitespace)
+                        .unwrap_or(text.len() - pos);
+                    let text_cmd = &text[pos..pos + text_cmd_end];
+                    let text_cmd_name = text_cmd.split('@').next().unwrap_or(text_cmd);
+                    if text_cmd_name != lit_cmd {
+                        return None;
+                    }
+                    pos += text_cmd_end;
+                    if !text[pos..].starts_with(lit_rest) {
+                        return None;
+                    }
+                    pos += lit_rest.len();
+                } else {
+                    if !text[pos..].starts_with(lit.as_str()) {
+                        return None;
+                    }
+                    pos += lit.len();
                 }
-                pos += lit.len();
             }
             Segment::Param(name) => {
                 let next_lit = segs[i + 1..].iter().find_map(|s| match s {
