@@ -315,10 +315,10 @@ impl Dispatcher {
 
         let ctx = Arc::new(ctx);
 
-        dispatch_plugin_handlers(self, ctx.clone(), update_tracker.clone()).await;
+        let mut candidates: Vec<(u32, &'static str, HandlerFuture)> = Vec::new();
+        candidates.extend(collect_plugin_handlers(ctx.clone()).await);
 
         let mut best: BestHandlers = HashMap::new();
-
         let bot_username = bot.config.bot_username.as_deref();
         for handler in handlers() {
             let Some(captures) = resolve_captures(&cache, handler, bot_username) else {
@@ -346,31 +346,42 @@ impl Dispatcher {
             }
         }
 
-        let handler_slots = self.handler_slots.clone();
-        for (_, (_, futures)) in best {
+        for (_, (priority, futures)) in best {
             for (name, future) in futures {
-                let permit = match &handler_slots {
-                    Some(slots) => match slots.clone().acquire_owned().await {
-                        Ok(permit) => Some(permit),
-                        Err(_) => continue,
-                    },
-                    None => None,
-                };
-                let span = tracing::info_span!("handler", name);
-                let transport = bot.api.transport.clone();
-                let task_tracker = update_tracker.clone();
-                task_tracker.start();
-                self.tasks.spawn(
-                    async move {
-                        let _guard = UpdateTaskGuard {
-                            tracker: task_tracker,
-                        };
-                        let _permit = permit;
-                        crate::runtime::scope_transport(transport, future).await;
-                    }
-                    .instrument(span),
-                );
+                candidates.push((priority, name, future));
             }
+        }
+
+        let Some(top) = candidates.iter().map(|(priority, _, _)| *priority).max() else {
+            return;
+        };
+
+        let handler_slots = self.handler_slots.clone();
+        for (priority, name, future) in candidates {
+            if priority != top {
+                continue;
+            }
+            let permit = match &handler_slots {
+                Some(slots) => match slots.clone().acquire_owned().await {
+                    Ok(permit) => Some(permit),
+                    Err(_) => continue,
+                },
+                None => None,
+            };
+            let span = tracing::info_span!("handler", name);
+            let transport = bot.api.transport.clone();
+            let task_tracker = update_tracker.clone();
+            task_tracker.start();
+            self.tasks.spawn(
+                async move {
+                    let _guard = UpdateTaskGuard {
+                        tracker: task_tracker,
+                    };
+                    let _permit = permit;
+                    crate::runtime::scope_transport(transport, future).await;
+                }
+                .instrument(span),
+            );
         }
     }
 
@@ -405,50 +416,14 @@ impl DispatchHandle {
     }
 }
 
-/// Runs matcher-registered plugin handlers; only those of the highest priority run.
-async fn dispatch_plugin_handlers(
-    dispatcher: &Arc<Dispatcher>,
-    ctx: Arc<Context>,
-    update_tracker: UpdateTracker,
-) {
-    let mut matched: Vec<(u8, &'static str, HandlerFuture)> = Vec::new();
+async fn collect_plugin_handlers(ctx: Arc<Context>) -> Vec<(u32, &'static str, HandlerFuture)> {
+    let mut matched = Vec::new();
     for handler in crate::plugin::handlers() {
         if let Some(future) = (handler.matcher)(ctx.clone()).await {
-            matched.push((handler.priority, handler.name, future));
+            matched.push((handler.priority as u32, handler.name, future));
         }
     }
-
-    let Some(top) = matched.iter().map(|(priority, _, _)| *priority).max() else {
-        return;
-    };
-
-    let handler_slots = dispatcher.handler_slots.clone();
-    for (priority, name, future) in matched {
-        if priority != top {
-            continue;
-        }
-        let permit = match &handler_slots {
-            Some(slots) => match slots.clone().acquire_owned().await {
-                Ok(permit) => Some(permit),
-                Err(_) => continue,
-            },
-            None => None,
-        };
-        let span = tracing::info_span!("handler", name);
-        let transport = ctx.bot().api.transport.clone();
-        let task_tracker = update_tracker.clone();
-        task_tracker.start();
-        dispatcher.tasks.spawn(
-            async move {
-                let _guard = UpdateTaskGuard {
-                    tracker: task_tracker,
-                };
-                let _permit = permit;
-                crate::runtime::scope_transport(transport, future).await;
-            }
-            .instrument(span),
-        );
-    }
+    matched
 }
 
 fn resolve_captures(
