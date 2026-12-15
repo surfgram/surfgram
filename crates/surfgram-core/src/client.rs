@@ -66,12 +66,11 @@ impl Bot {
     ///
     /// This is useful for tests and for custom webhook servers.
     /// It uses a fresh dispatcher (so it does not share limits with other manual loops).
+    /// For a shared limit across manual updates, use [`Bot::dispatcher`] / [`Bot::dispatch`].
     pub async fn handle_update(&self, update: Update) -> bool {
         let dispatcher = Dispatcher::new(&self.config);
-        let handle = dispatcher.clone().spawn_update(update, self.clone()).await;
-        let ok = handle.join().await;
-        let _ = dispatcher.shutdown().await;
-        ok
+        let _ = dispatcher.clone().spawn_update(update, self.clone()).await;
+        dispatcher.shutdown().await
     }
 
     /// Returns a reusable dispatcher that applies this bot's runtime limits.
@@ -79,11 +78,33 @@ impl Bot {
     /// Use this for custom update loops (e.g. your own webhook server) when you
     /// want a shared concurrency limit across updates.
     pub fn dispatcher(&self) -> Arc<Dispatcher> {
-        struct SharedDispatcher(Arc<Dispatcher>);
-        self.extensions()
-            .get_or_insert_with(|| SharedDispatcher(Dispatcher::new(&self.config)))
-            .0
-            .clone()
+        struct SharedDispatcher(
+            std::sync::Mutex<(
+                Arc<Dispatcher>,
+                Option<usize>,
+                Option<usize>,
+                std::time::Duration,
+            )>,
+        );
+        let cfg = self.runtime_config();
+        let key = (
+            cfg.max_concurrent_updates,
+            cfg.max_concurrent_handlers,
+            cfg.shutdown_timeout,
+        );
+        let shared = self.extensions().get_or_insert_with(|| {
+            SharedDispatcher(std::sync::Mutex::new((
+                Dispatcher::new(cfg),
+                key.0,
+                key.1,
+                key.2,
+            )))
+        });
+        let mut slot = shared.0.lock().unwrap_or_else(|e| e.into_inner());
+        if (slot.1, slot.2, slot.3) != key {
+            *slot = (Dispatcher::new(cfg), key.0, key.1, key.2);
+        }
+        slot.0.clone()
     }
 
     /// Processes one update without waiting. Await [`DispatchHandle::join`] to drain.
