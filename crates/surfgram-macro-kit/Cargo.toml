@@ -18,4 +18,4 @@ quote = "1"
 syn = { version = "2", features = ["full"] }
 
 [build-dependencies]
-surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.25" }
+surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.26" }
