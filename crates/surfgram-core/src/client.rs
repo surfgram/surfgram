@@ -78,14 +78,13 @@ impl Bot {
     /// Use this for custom update loops (e.g. your own webhook server) when you
     /// want a shared concurrency limit across updates.
     pub fn dispatcher(&self) -> Arc<Dispatcher> {
-        struct SharedDispatcher(
-            std::sync::Mutex<(
-                Arc<Dispatcher>,
-                Option<usize>,
-                Option<usize>,
-                std::time::Duration,
-            )>,
+        type DispatcherSlot = (
+            Arc<Dispatcher>,
+            Option<usize>,
+            Option<usize>,
+            std::time::Duration,
         );
+        struct SharedDispatcher(std::sync::Mutex<DispatcherSlot>);
         let cfg = self.runtime_config();
         let key = (
             cfg.max_concurrent_updates,
