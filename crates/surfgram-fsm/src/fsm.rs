@@ -104,7 +104,11 @@ fn conversation(update: &Update) -> Option<(Option<i64>, Option<i64>)> {
 
 /// Where states are kept. Implement it to use a database.
 pub trait FsmStorage: Send + Sync + 'static {
-    fn get(&self, key: Key, state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>>;
+    fn get(
+        &self,
+        key: Key,
+        state: TypeId,
+    ) -> BoxFuture<'_, Result<Option<Arc<dyn Any + Send + Sync>>, String>>;
     fn set(
         &self,
         key: Key,
@@ -115,8 +119,12 @@ pub trait FsmStorage: Send + Sync + 'static {
 
     /// JSON path for persistent storages. Return `true` from [`uses_json`](Self::uses_json)
     /// when implementing these.
-    fn get_json(&self, _key: Key, _name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
-        Box::pin(async { None })
+    fn get_json(
+        &self,
+        _key: Key,
+        _name: &'static str,
+    ) -> BoxFuture<'_, Result<Option<serde_json::Value>, String>> {
+        Box::pin(async { Ok(None) })
     }
     fn set_json(
         &self,
@@ -142,13 +150,18 @@ pub struct MemoryStorage {
 }
 
 impl FsmStorage for MemoryStorage {
-    fn get(&self, key: Key, state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
+    fn get(
+        &self,
+        key: Key,
+        state: TypeId,
+    ) -> BoxFuture<'_, Result<Option<Arc<dyn Any + Send + Sync>>, String>> {
         Box::pin(async move {
-            self.states
+            Ok(self
+                .states
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .get(&(key, state))
-                .cloned()
+                .cloned())
         })
     }
 
@@ -221,8 +234,12 @@ impl SqliteStorage {
 
 #[cfg(feature = "sqlite-storage")]
 impl FsmStorage for SqliteStorage {
-    fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
-        Box::pin(async { None })
+    fn get(
+        &self,
+        _key: Key,
+        _state: TypeId,
+    ) -> BoxFuture<'_, Result<Option<Arc<dyn Any + Send + Sync>>, String>> {
+        Box::pin(async { Ok(None) })
     }
     fn set(
         &self,
@@ -238,11 +255,15 @@ impl FsmStorage for SqliteStorage {
     fn uses_json(&self) -> bool {
         true
     }
-    fn get_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
+    fn get_json(
+        &self,
+        key: Key,
+        name: &'static str,
+    ) -> BoxFuture<'_, Result<Option<serde_json::Value>, String>> {
         let path_key = key.storage_key(name);
         let path = self.path.clone();
         Box::pin(async move {
-            let res = tokio::task::spawn_blocking(move || -> Result<Option<String>, String> {
+            let raw = tokio::task::spawn_blocking(move || -> Result<Option<String>, String> {
                 let conn = rusqlite::Connection::open(path).map_err(|e| e.to_string())?;
                 let mut stmt = conn
                     .prepare("SELECT value FROM surfgram_fsm WHERE key = ?1")
@@ -253,24 +274,13 @@ impl FsmStorage for SqliteStorage {
                     Err(err) => Err(err.to_string()),
                 }
             })
-            .await;
-            match res {
-                Ok(Ok(Some(raw))) => match serde_json::from_str(&raw) {
-                    Ok(value) => Some(value),
-                    Err(err) => {
-                        tracing::warn!(error = %err, "sqlite fsm decode failed");
-                        None
-                    }
-                },
-                Ok(Ok(None)) => None,
-                Ok(Err(err)) => {
-                    tracing::warn!(error = %err, "sqlite fsm get failed");
-                    None
-                }
-                Err(err) => {
-                    tracing::warn!(error = %err, "sqlite fsm get task failed");
-                    None
-                }
+            .await
+            .map_err(|e| e.to_string())??;
+            match raw {
+                Some(raw) => serde_json::from_str(&raw)
+                    .map(Some)
+                    .map_err(|e| format!("sqlite fsm decode failed: {e}")),
+                None => Ok(None),
             }
         })
     }
@@ -358,8 +368,12 @@ impl RedisStorage {
 
 #[cfg(feature = "redis-storage")]
 impl FsmStorage for RedisStorage {
-    fn get(&self, _key: Key, _state: TypeId) -> BoxFuture<'_, Option<Arc<dyn Any + Send + Sync>>> {
-        Box::pin(async { None })
+    fn get(
+        &self,
+        _key: Key,
+        _state: TypeId,
+    ) -> BoxFuture<'_, Result<Option<Arc<dyn Any + Send + Sync>>, String>> {
+        Box::pin(async { Ok(None) })
     }
     fn set(
         &self,
@@ -375,29 +389,29 @@ impl FsmStorage for RedisStorage {
     fn uses_json(&self) -> bool {
         true
     }
-    fn get_json(&self, key: Key, name: &'static str) -> BoxFuture<'_, Option<serde_json::Value>> {
+    fn get_json(
+        &self,
+        key: Key,
+        name: &'static str,
+    ) -> BoxFuture<'_, Result<Option<serde_json::Value>, String>> {
         let client = self.client.clone();
         let redis_key = self.redis_key(key, name);
         Box::pin(async move {
-            let mut conn = match client.get_multiplexed_async_connection().await {
-                Ok(c) => c,
-                Err(err) => {
-                    tracing::warn!(error = %err, "redis fsm connect failed");
-                    return None;
-                }
-            };
-            let raw: Option<String> = match redis::cmd("GET")
+            let mut conn = client
+                .get_multiplexed_async_connection()
+                .await
+                .map_err(|e| e.to_string())?;
+            let raw: Option<String> = redis::cmd("GET")
                 .arg(&redis_key)
                 .query_async(&mut conn)
                 .await
-            {
-                Ok(v) => v,
-                Err(err) => {
-                    tracing::warn!(error = %err, "redis fsm get failed");
-                    return None;
-                }
-            };
-            raw.and_then(|s| serde_json::from_str(&s).ok())
+                .map_err(|e| e.to_string())?;
+            match raw {
+                Some(s) => serde_json::from_str(&s)
+                    .map(Some)
+                    .map_err(|e| format!("redis fsm decode failed: {e}")),
+                None => Ok(None),
+            }
         })
     }
     fn set_json(
@@ -627,18 +641,23 @@ impl<S: Fsm> FromContext for Flow<S> {
             let current = {
                 let _guard = lock.lock().await;
                 if config.storage.uses_json() {
-                    config
-                        .storage
-                        .get_json(key, name)
-                        .await
-                        .and_then(S::from_json)
-                        .map(Arc::new)
+                    match config.storage.get_json(key, name).await {
+                        Ok(Some(value)) => S::from_json(value).map(Arc::new),
+                        Ok(None) => None,
+                        Err(err) => {
+                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                            None
+                        }
+                    }
                 } else {
-                    config
-                        .storage
-                        .get(key, TypeId::of::<S>())
-                        .await
-                        .and_then(|state| state.downcast::<S>().ok())
+                    match config.storage.get(key, TypeId::of::<S>()).await {
+                        Ok(Some(state)) => state.downcast::<S>().ok(),
+                        Ok(None) => None,
+                        Err(err) => {
+                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                            None
+                        }
+                    }
                 }
             };
             Some(Flow {

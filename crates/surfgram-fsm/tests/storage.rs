@@ -41,17 +41,17 @@ async fn memory_storage_roundtrip() {
     };
     let ty = TypeId::of::<MyState>();
 
-    assert!(storage.get(key, ty).await.is_none());
+    assert!(storage.get(key, ty).await.unwrap().is_none());
     storage
         .set(key, ty, Arc::new(MyState::B(42)))
         .await
         .unwrap();
-    let got = storage.get(key, ty).await.unwrap();
+    let got = storage.get(key, ty).await.unwrap().unwrap();
     let got = got.downcast::<MyState>().unwrap();
     assert_eq!(*got, MyState::B(42));
 
     storage.clear(key, ty).await.unwrap();
-    assert!(storage.get(key, ty).await.is_none());
+    assert!(storage.get(key, ty).await.unwrap().is_none());
 }
 
 #[cfg(feature = "sqlite-storage")]
@@ -68,16 +68,16 @@ async fn sqlite_storage_json_roundtrip_and_clear() {
     };
     let name = MyState::state_name();
 
-    assert!(storage.get_json(key, name).await.is_none());
+    assert!(storage.get_json(key, name).await.unwrap().is_none());
     storage
         .set_json(key, name, MyState::A.to_json().unwrap())
         .await
         .unwrap();
-    let got = storage.get_json(key, name).await.unwrap();
+    let got = storage.get_json(key, name).await.unwrap().unwrap();
     assert_eq!(MyState::from_json(got).unwrap(), MyState::A);
 
     storage.clear_json(key, name).await.unwrap();
-    assert!(storage.get_json(key, name).await.is_none());
+    assert!(storage.get_json(key, name).await.unwrap().is_none());
 
     let _ = std::fs::remove_file(&path);
     let _ = std::fs::remove_dir(&dir);
@@ -103,11 +103,13 @@ async fn memory_storage_isolated_by_key_and_type() {
         .get(k1, ty)
         .await
         .unwrap()
+        .unwrap()
         .downcast::<MyState>()
         .unwrap();
     let b = storage
         .get(k2, ty)
         .await
+        .unwrap()
         .unwrap()
         .downcast::<MyState>()
         .unwrap();
