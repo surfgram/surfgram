@@ -177,8 +177,16 @@ pub struct SqliteStorage {
 impl SqliteStorage {
     pub fn new(path: impl Into<PathBuf>) -> Self {
         let this = Self { path: path.into() };
-        let _ = this.init();
+        if let Err(err) = this.init() {
+            tracing::warn!(error = %err, "sqlite fsm init failed");
+        }
         this
+    }
+
+    pub fn try_new(path: impl Into<PathBuf>) -> Result<Self, rusqlite::Error> {
+        let this = Self { path: path.into() };
+        this.init()?;
+        Ok(this)
     }
 
     fn init(&self) -> Result<(), rusqlite::Error> {
@@ -219,12 +227,21 @@ impl FsmStorage for SqliteStorage {
                 let mut stmt = conn
                     .prepare("SELECT value FROM surfgram_fsm WHERE key = ?1")
                     .map_err(|e| e.to_string())?;
-                let raw: Option<String> = stmt.query_row([path_key], |row| row.get(0)).ok();
-                Ok(raw)
+                match stmt.query_row([path_key], |row| row.get::<_, String>(0)) {
+                    Ok(raw) => Ok(Some(raw)),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                    Err(err) => Err(err.to_string()),
+                }
             })
             .await;
             match res {
-                Ok(Ok(Some(raw))) => serde_json::from_str(&raw).ok(),
+                Ok(Ok(Some(raw))) => match serde_json::from_str(&raw) {
+                    Ok(value) => Some(value),
+                    Err(err) => {
+                        tracing::warn!(error = %err, "sqlite fsm decode failed");
+                        None
+                    }
+                },
                 Ok(Ok(None)) => None,
                 Ok(Err(err)) => {
                     tracing::warn!(error = %err, "sqlite fsm get failed");
