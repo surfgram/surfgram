@@ -46,8 +46,8 @@ impl<K: Clone + Eq + std::hash::Hash, V> BoundedMap<K, V> {
     }
 
     fn insert(&mut self, key: K, value: V) {
-        if self.map.contains_key(&key) {
-            self.map.insert(key, value);
+        if let std::collections::hash_map::Entry::Occupied(mut e) = self.map.entry(key.clone()) {
+            e.insert(value);
             return;
         }
         if self.map.len() >= self.capacity {

@@ -161,22 +161,24 @@ impl Album {
             .iter()
             .filter_map(|m| {
                 if let Some(photo) = m.photo.clone() {
-                    Some(AlbumMedia::Photo(photo))
-                } else if let Some(video) = m.video.clone() {
-                    Some(AlbumMedia::Video(*video))
-                } else if let Some(audio) = m.audio.clone() {
-                    Some(AlbumMedia::Audio(*audio))
-                } else if let Some(document) = m.document.clone() {
-                    Some(AlbumMedia::Document(*document))
-                } else if let Some(animation) = m.animation.clone() {
-                    Some(AlbumMedia::Animation(*animation))
-                } else if let Some(video_note) = m.video_note.clone() {
-                    Some(AlbumMedia::VideoNote(*video_note))
-                } else if let Some(voice) = m.voice.clone() {
-                    Some(AlbumMedia::Voice(*voice))
-                } else {
-                    None
+                    return Some(AlbumMedia::Photo(photo));
                 }
+                if let Some(video) = m.video.clone() {
+                    return Some(AlbumMedia::Video(*video));
+                }
+                if let Some(audio) = m.audio.clone() {
+                    return Some(AlbumMedia::Audio(*audio));
+                }
+                if let Some(document) = m.document.clone() {
+                    return Some(AlbumMedia::Document(*document));
+                }
+                if let Some(animation) = m.animation.clone() {
+                    return Some(AlbumMedia::Animation(*animation));
+                }
+                if let Some(video_note) = m.video_note.clone() {
+                    return Some(AlbumMedia::VideoNote(*video_note));
+                }
+                m.voice.clone().map(|voice| AlbumMedia::Voice(*voice))
             })
             .collect()
     }
