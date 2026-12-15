@@ -4,7 +4,7 @@ In-memory cache for updates.
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["cache"] }
+surfgram = { version = "0.2", features = ["cache"] }
 ```
 
 > Use a recent `surfgram` release that includes this feature.

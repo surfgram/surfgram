@@ -4,7 +4,7 @@ Helpers for Telegram bot deep links.
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["deeplink"] }
+surfgram = { version = "0.2", features = ["deeplink"] }
 ```
 
 > Use a recent `surfgram` release that includes this feature.

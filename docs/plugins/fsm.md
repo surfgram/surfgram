@@ -4,7 +4,7 @@ Finite-state machine plugin for dialog flows.
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["fsm"] }
+surfgram = { version = "0.2", features = ["fsm"] }
 ```
 
 > Use a recent `surfgram` release that includes this feature.

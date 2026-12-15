@@ -4,7 +4,7 @@ Helpers for HTML/MarkdownV2/entities.
 
 ```toml
 [dependencies]
-surfgram = { version = "0.1", features = ["formatting"] }
+surfgram = { version = "0.2", features = ["formatting"] }
 ```
 
 > Use a recent `surfgram` release that includes this feature.
