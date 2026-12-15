@@ -454,7 +454,6 @@ impl FsmStorage for RedisStorage {
 }
 
 type KeyLock = Arc<tokio::sync::Mutex<()>>;
-type KeyGuard = tokio::sync::OwnedMutexGuard<()>;
 
 /// What the plugin stores in the bot's extensions.
 struct Config {
@@ -590,8 +589,10 @@ pub struct Flow<S: Fsm> {
     storage: Arc<dyn FsmStorage>,
     key: Key,
     name: &'static str,
-    _guard: KeyGuard,
+    lock: KeyLock,
     current: Option<Arc<S>>,
+    observed_json: Option<Option<serde_json::Value>>,
+    observed_any: Option<Option<Arc<dyn Any + Send + Sync>>>,
     load_error: Option<String>,
 }
 
@@ -628,12 +629,28 @@ impl<S: Fsm> Flow<S> {
 
     /// Persists a new state and returns storage errors.
     pub async fn try_set(&self, state: S) -> Result<(), String> {
+        let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
+            let expected = self.observed_json.clone().unwrap_or(None);
+            let actual = self.storage.get_json(self.key, self.name).await?;
+            if actual != expected {
+                return Err("fsm state changed concurrently".to_string());
+            }
             let value = state
                 .to_json()
                 .ok_or_else(|| "fsm state serialization returned None".to_string())?;
             self.storage.set_json(self.key, self.name, value).await
         } else {
+            let expected = self.observed_any.clone().unwrap_or(None);
+            let actual = self.storage.get(self.key, TypeId::of::<S>()).await?;
+            let same = match (&expected, &actual) {
+                (None, None) => true,
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                _ => false,
+            };
+            if !same {
+                return Err("fsm state changed concurrently".to_string());
+            }
             self.storage
                 .set(self.key, TypeId::of::<S>(), Arc::new(state))
                 .await
@@ -649,9 +666,25 @@ impl<S: Fsm> Flow<S> {
 
     /// Leaves the state machine and returns storage errors.
     pub async fn try_clear(&self) -> Result<(), String> {
+        let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
+            let expected = self.observed_json.clone().unwrap_or(None);
+            let actual = self.storage.get_json(self.key, self.name).await?;
+            if actual != expected {
+                return Err("fsm state changed concurrently".to_string());
+            }
             self.storage.clear_json(self.key, self.name).await
         } else {
+            let expected = self.observed_any.clone().unwrap_or(None);
+            let actual = self.storage.get(self.key, TypeId::of::<S>()).await?;
+            let same = match (&expected, &actual) {
+                (None, None) => true,
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                _ => false,
+            };
+            if !same {
+                return Err("fsm state changed concurrently".to_string());
+            }
             self.storage.clear(self.key, TypeId::of::<S>()).await
         }
     }
@@ -664,23 +697,49 @@ impl<S: Fsm> FromContext for Flow<S> {
             let key = config.scope.key(ctx.update())?;
             let name = config.state_name::<S>();
             let lock = config.lock_for(key, TypeId::of::<S>());
-            let guard = lock.lock_owned().await;
-            let (current, load_error) = if config.storage.uses_json() {
-                match config.storage.get_json(key, name).await {
-                    Ok(Some(value)) => (S::from_json(value).map(Arc::new), None),
-                    Ok(None) => (None, None),
-                    Err(err) => {
-                        tracing::warn!(error = %err, state = name, "failed to load fsm state");
-                        (None, Some(err))
+            let (current, observed_json, observed_any, load_error) = {
+                let _guard = lock.lock().await;
+                if config.storage.uses_json() {
+                    match config.storage.get_json(key, name).await {
+                        Ok(Some(value)) => {
+                            let parsed = S::from_json(value.clone()).map(Arc::new);
+                            if parsed.is_none() {
+                                (
+                                    None,
+                                    Some(Some(value)),
+                                    None,
+                                    Some("fsm state decode failed".to_string()),
+                                )
+                            } else {
+                                (parsed, Some(Some(value)), None, None)
+                            }
+                        }
+                        Ok(None) => (None, Some(None), None, None),
+                        Err(err) => {
+                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                            (None, None, None, Some(err))
+                        }
                     }
-                }
-            } else {
-                match config.storage.get(key, TypeId::of::<S>()).await {
-                    Ok(Some(state)) => (state.downcast::<S>().ok(), None),
-                    Ok(None) => (None, None),
-                    Err(err) => {
-                        tracing::warn!(error = %err, state = name, "failed to load fsm state");
-                        (None, Some(err))
+                } else {
+                    match config.storage.get(key, TypeId::of::<S>()).await {
+                        Ok(Some(state)) => {
+                            let parsed = state.clone().downcast::<S>().ok();
+                            if parsed.is_none() {
+                                (
+                                    None,
+                                    None,
+                                    Some(Some(state)),
+                                    Some("fsm state type mismatch".to_string()),
+                                )
+                            } else {
+                                (parsed, None, Some(Some(state)), None)
+                            }
+                        }
+                        Ok(None) => (None, None, Some(None), None),
+                        Err(err) => {
+                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                            (None, None, None, Some(err))
+                        }
                     }
                 }
             };
@@ -688,8 +747,10 @@ impl<S: Fsm> FromContext for Flow<S> {
                 storage: config.storage.clone(),
                 key,
                 name,
-                _guard: guard,
+                lock,
                 current,
+                observed_json,
+                observed_any,
                 load_error,
             })
         })
