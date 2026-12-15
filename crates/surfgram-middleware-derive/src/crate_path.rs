@@ -42,3 +42,22 @@ fn facade_ident() -> Ident {
         _ => Ident::new("surfgram", Span::call_site()),
     }
 }
+
+/// Path to the runtime crate (`surfgram` facade or `surfgram-core`).
+pub(crate) fn runtime() -> TokenStream {
+    match crate_name("surfgram") {
+        Ok(FoundCrate::Name(name)) => {
+            let name = Ident::new(&name.replace('-', "_"), Span::call_site());
+            quote!(::#name)
+        }
+        Ok(FoundCrate::Itself) => quote!(::surfgram),
+        Err(_) => match crate_name("surfgram-core") {
+            Ok(FoundCrate::Name(name)) => {
+                let name = Ident::new(&name.replace('-', "_"), Span::call_site());
+                quote!(::#name)
+            }
+            Ok(FoundCrate::Itself) => quote!(crate),
+            Err(_) => quote!(::surfgram),
+        },
+    }
+}

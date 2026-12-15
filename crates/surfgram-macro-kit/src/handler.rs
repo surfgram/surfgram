@@ -27,6 +27,7 @@ pub struct HandlerBuilder {
     extractors: Vec<Extractor>,
     requirements: Vec<TokenStream>,
     prelude: Vec<TokenStream>,
+    crate_path: syn::Path,
 }
 
 impl HandlerBuilder {
@@ -106,6 +107,7 @@ impl HandlerBuilder {
             extractors,
             requirements: Vec::new(),
             prelude: Vec::new(),
+            crate_path: syn::parse_quote!(::surfgram),
         })
     }
 
@@ -158,6 +160,13 @@ impl HandlerBuilder {
         self.prelude.push(statement);
     }
 
+    /// Overrides the runtime crate path used in generated code.
+    ///
+    /// Defaults to `::surfgram`. Set this when the crate is renamed in `Cargo.toml`.
+    pub fn crate_path(&mut self, path: syn::Path) {
+        self.crate_path = path;
+    }
+
     /// The handler function plus its matcher and registration.
     pub fn build(self) -> TokenStream {
         let Self {
@@ -168,7 +177,9 @@ impl HandlerBuilder {
             extractors,
             requirements,
             prelude,
+            crate_path,
         } = self;
+        let krate = &crate_path;
 
         let name = function.sig.ident.clone();
         let matcher = format_ident!("__surfgram_match_{}", name);
@@ -186,7 +197,7 @@ impl HandlerBuilder {
                     .then(|| quote! { let payload = &**payload; });
                 Some(quote! {
                     let payload = match payload {
-                        ::surfgram::#enum_ident::#variant(inner) => inner,
+                        #krate::#enum_ident::#variant(inner) => inner,
                         _ => return ::core::option::Option::None,
                     };
                     #unbox
@@ -204,7 +215,7 @@ impl HandlerBuilder {
                     quote! { ::core::option::Option::Some(payload.#filter_field.as_str()) }
                 };
                 Some(quote! {
-                    if !::surfgram::__private::matches_pattern(#text, #pattern) {
+                    if !#krate::__private::matches_pattern(#text, #pattern) {
                         return ::core::option::Option::None;
                     }
                 })
@@ -224,7 +235,7 @@ impl HandlerBuilder {
             let var = &e.var;
             let ty = &e.ty;
             quote! {
-                let #var = <#ty as ::surfgram::FromContext>::from_context(&ctx).await?;
+                let #var = <#ty as #krate::FromContext>::from_context(&ctx).await?;
             }
         });
         let vars: Vec<&Ident> = extractors.iter().map(|e| &e.var).collect();
@@ -244,8 +255,8 @@ impl HandlerBuilder {
             #[doc(hidden)]
             #[allow(unused_variables)]
             fn #matcher(
-                ctx: ::std::sync::Arc<::surfgram::Context>,
-            ) -> ::surfgram::BoxFuture<'static, ::core::option::Option<::surfgram::HandlerFuture>> {
+                ctx: ::std::sync::Arc<#krate::Context>,
+            ) -> #krate::BoxFuture<'static, ::core::option::Option<#krate::HandlerFuture>> {
                 ::std::boxed::Box::pin(async move {
                     let payload = ctx.update().#field.as_ref()?;
                     #unbox_field
@@ -260,12 +271,12 @@ impl HandlerBuilder {
                     )*
                     ::core::option::Option::Some(::std::boxed::Box::pin(async move {
                         let _ = #name(payload, #(#vars),*).await;
-                    }) as ::surfgram::HandlerFuture)
+                    }) as #krate::HandlerFuture)
                 })
             }
 
-            ::surfgram::__private::inventory::submit! {
-                ::surfgram::plugin::Handler {
+            #krate::__private::inventory::submit! {
+                #krate::plugin::Handler {
                     name: ::core::stringify!(#name),
                     trigger: #trigger_name,
                     priority: #priority,

@@ -20,6 +20,7 @@ pub(crate) fn expand_bot(attr: TokenStream2, item: TokenStream2) -> TokenStream2
             .to_compile_error();
     }
 
+    let krate = crate::expand::runtime_crate_path();
     let attrs = &function.attrs;
     let vis = &function.vis;
     let sig = &function.sig;
@@ -27,7 +28,7 @@ pub(crate) fn expand_bot(attr: TokenStream2, item: TokenStream2) -> TokenStream2
     quote! {
         #(#attrs)*
         #vis #sig {
-            ::surfgram::__private::tokio::runtime::Builder::new_multi_thread()
+            #krate::__private::tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
                 .build()
                 .expect("failed to build the tokio runtime")

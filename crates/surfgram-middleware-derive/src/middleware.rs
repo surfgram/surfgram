@@ -19,6 +19,7 @@ pub(crate) fn expand(attr: TokenStream2, item: TokenStream2) -> syn::Result<Toke
     let mut function: ItemFn = syn::parse2(item)?;
     let order = parse_order(attr)?;
     let middleware = crate_path::plugin("surfgram-middleware", "middleware");
+    let krate = crate_path::runtime();
 
     if function.sig.asyncness.is_none() {
         return Err(syn::Error::new_spanned(
@@ -109,7 +110,7 @@ pub(crate) fn expand(attr: TokenStream2, item: TokenStream2) -> syn::Result<Toke
                         .then(|| quote! { let payload = &**payload; });
                     Some(quote! {
                         let payload = match payload {
-                            ::surfgram::#enum_ident::#variant(inner) => inner,
+                            #krate::#enum_ident::#variant(inner) => inner,
                             _ => return #middleware::MiddlewareResult::Continue,
                         };
                         #unbox
@@ -132,10 +133,10 @@ pub(crate) fn expand(attr: TokenStream2, item: TokenStream2) -> syn::Result<Toke
             state_index += 1;
             let ty = &pat.ty;
             extracts.push(quote! {
-                let #var: #ty = match <#ty as ::surfgram::FromState>::from_state(ctx) {
+                let #var: #ty = match <#ty as #krate::FromState>::from_state(ctx) {
                     ::core::option::Option::Some(value) => value,
                     ::core::option::Option::None => {
-                        ::surfgram::__private::tracing::error!(
+                        #krate::__private::tracing::error!(
                             middleware = ::core::stringify!(#name),
                             state = ::core::stringify!(#ty),
                             "middleware requires state (use `Bot::state(...)`)"
@@ -171,9 +172,9 @@ pub(crate) fn expand(attr: TokenStream2, item: TokenStream2) -> syn::Result<Toke
         impl #middleware::Middleware for #name {
             fn process<'a>(
                 &'a self,
-                update: &'a ::surfgram::Update,
-                bot: &'a ::surfgram::Bot,
-                ctx: &'a ::surfgram::Context,
+                update: &'a #krate::Update,
+                bot: &'a #krate::Bot,
+                ctx: &'a #krate::Context,
             ) -> #middleware::MiddlewareFuture<'a> {
                 ::std::boxed::Box::pin(async move {
                     #(#extracts)*
@@ -196,7 +197,7 @@ pub(crate) fn expand(attr: TokenStream2, item: TokenStream2) -> syn::Result<Toke
             ::std::sync::Arc::new(#name)
         }
 
-        ::surfgram::__private::inventory::submit! {
+        #krate::__private::inventory::submit! {
             #middleware::MiddlewareRegistration {
                 name: ::core::stringify!(#name),
                 order: #order,

@@ -19,6 +19,7 @@ proc-macro2 = "1"
 quote = "1"
 surfgram-macro-kit = { path = "../surfgram-macro-kit", version = "0.1.27" }
 syn = { version = "2", features = ["full"] }
+proc-macro-crate = "3"
 
 [build-dependencies]
 surfgram-codegen = { path = "../surfgram-codegen", version = "0.1.27" }

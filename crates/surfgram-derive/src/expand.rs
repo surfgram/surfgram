@@ -6,6 +6,28 @@ use quote::{format_ident, quote};
 use syn::spanned::Spanned;
 use syn::{ExprPath, FnArg, GenericArgument, ItemFn, LitStr, PathArguments, Type};
 
+pub(crate) fn runtime_crate_path() -> syn::Path {
+    if let Ok(found) = proc_macro_crate::crate_name("surfgram") {
+        return match found {
+            proc_macro_crate::FoundCrate::Itself => syn::parse_quote!(::surfgram),
+            proc_macro_crate::FoundCrate::Name(name) => {
+                let ident = format_ident!("{}", name);
+                syn::parse_quote!(::#ident)
+            }
+        };
+    }
+    if let Ok(found) = proc_macro_crate::crate_name("surfgram-core") {
+        return match found {
+            proc_macro_crate::FoundCrate::Itself => syn::parse_quote!(crate),
+            proc_macro_crate::FoundCrate::Name(name) => {
+                let ident = format_ident!("{}", name);
+                syn::parse_quote!(::#ident)
+            }
+        };
+    }
+    syn::parse_quote!(::surfgram)
+}
+
 pub(crate) struct Filter<'a> {
     pub(crate) field: &'a str,
 }
@@ -112,6 +134,7 @@ fn try_expand(
     attr: TokenStream2,
     function: &ItemFn,
 ) -> syn::Result<TokenStream2> {
+    let krate = runtime_crate_path();
     if function.sig.asyncness.is_none() {
         return Err(syn::Error::new(
             function.sig.ident.span(),
@@ -230,7 +253,7 @@ fn try_expand(
                     let variant = format_ident!("{}", variant);
                     Some(quote! {
                         let payload = match payload {
-                            ::surfgram::#enum_ident::#variant(inner) => inner,
+                            #krate::#enum_ident::#variant(inner) => inner,
                             _ => return false,
                         };
                     })
@@ -241,18 +264,18 @@ fn try_expand(
             let unbox_variant = if target_payload.variant.is_some() {
                 let payload_type = parse_type(target_payload.ty)?;
                 quote! {
-                    let payload: &::surfgram::#payload_type = ::core::convert::AsRef::as_ref(payload);
+                    let payload: &#krate::#payload_type = ::core::convert::AsRef::as_ref(payload);
                 }
             } else {
                 quote! {}
             };
 
             quote! {
-                ::core::option::Option::Some(|update: &::surfgram::Update| -> bool {
+                ::core::option::Option::Some(|update: &#krate::Update| -> bool {
                     let ::core::option::Option::Some(payload) = update.#field.as_ref() else {
                         return false;
                     };
-                    let payload: &::surfgram::#field_type = ::core::convert::AsRef::as_ref(payload);
+                    let payload: &#krate::#field_type = ::core::convert::AsRef::as_ref(payload);
                     #select_variant
                     #unbox_variant
                     #pred_path(payload)
@@ -266,7 +289,7 @@ fn try_expand(
         let field_type_str = trigger.payload_enum.unwrap_or(payload.ty);
         let field_type = parse_type(field_type_str)?;
         let unbox_field = quote! {
-            let payload: &::surfgram::#field_type = ::core::convert::AsRef::as_ref(payload);
+            let payload: &#krate::#field_type = ::core::convert::AsRef::as_ref(payload);
         };
         let select_variant = match (payload.variant, trigger.payload_enum) {
             (Some(variant), Some(enum_ty)) => {
@@ -274,7 +297,7 @@ fn try_expand(
                 let variant = format_ident!("{}", variant);
                 Some(quote! {
                     let payload = match payload {
-                        ::surfgram::#enum_ident::#variant(inner) => inner,
+                        #krate::#enum_ident::#variant(inner) => inner,
                         _ => return ::core::option::Option::None,
                     };
                 })
@@ -284,7 +307,7 @@ fn try_expand(
         let unbox_variant = if payload.variant.is_some() {
             let payload_type = parse_type(payload.ty)?;
             quote! {
-                let payload: &::surfgram::#payload_type = ::core::convert::AsRef::as_ref(payload);
+                let payload: &#krate::#payload_type = ::core::convert::AsRef::as_ref(payload);
             }
         } else {
             quote! {}
@@ -330,7 +353,7 @@ fn try_expand(
                         PathMode::Required => {
                             let inner = path_inner_type(ty)?;
                             quote! {
-                                let #var: #ty = match ::surfgram::Path::<#inner>::from_captures(captures) {
+                                let #var: #ty = match #krate::Path::<#inner>::from_captures(captures) {
                                     ::core::option::Option::Some(p) => p,
                                     ::core::option::Option::None => {
                                         return ::core::option::Option::None;
@@ -342,14 +365,14 @@ fn try_expand(
                             let inner_path = first_type_arg(&["Option"], ty)?;
                             let inner = path_inner_type(inner_path)?;
                             quote! {
-                                let #var: #ty = ::surfgram::Path::<#inner>::from_captures(captures);
+                                let #var: #ty = #krate::Path::<#inner>::from_captures(captures);
                             }
                         }
                         PathMode::Result => {
                             let inner_path = first_type_arg(&["Result"], ty)?;
                             let inner = path_inner_type(inner_path)?;
                             quote! {
-                                let #var: #ty = ::surfgram::Path::<#inner>::try_from_captures(captures);
+                                let #var: #ty = #krate::Path::<#inner>::try_from_captures(captures);
                             }
                         }
                     };
@@ -362,10 +385,10 @@ fn try_expand(
                     let var = format_ident!("__surfgram_state_{}", state_counter);
                     state_counter += 1;
                     extract_state.push(quote! {
-                        let #var: #ty = match <#ty as ::surfgram::FromState>::from_state(ctx) {
+                        let #var: #ty = match <#ty as #krate::FromState>::from_state(ctx) {
                             ::core::option::Option::Some(value) => value,
                             ::core::option::Option::None => {
-                                ::surfgram::__private::tracing::error!(
+                                #krate::__private::tracing::error!(
                                     handler = %#handler_name_str,
                                     state = ::core::stringify!(#ty),
                                     "handler requires state (use `Bot::state(...)`)"
@@ -387,11 +410,11 @@ fn try_expand(
 
         #[doc(hidden)]
         fn #dispatch(
-            update: &::surfgram::Update,
-            bot: &::surfgram::Bot,
-            captures: &::surfgram::Captures,
-            ctx: &::surfgram::Context,
-        ) -> ::core::option::Option<::surfgram::HandlerFuture> {
+            update: &#krate::Update,
+            bot: &#krate::Bot,
+            captures: &#krate::Captures,
+            ctx: &#krate::Context,
+        ) -> ::core::option::Option<#krate::HandlerFuture> {
             #extract_payload
             #extract_bot
             #(#extract_path)*
@@ -401,8 +424,8 @@ fn try_expand(
             }))
         }
 
-        ::surfgram::__private::inventory::submit! {
-            ::surfgram::Handler {
+        #krate::__private::inventory::submit! {
+            #krate::Handler {
                 name: ::core::stringify!(#name),
                 trigger: #trigger_str,
                 pattern: #pattern_tokens,
@@ -502,6 +525,7 @@ fn expand_ctx(
 
     let mut handler =
         surfgram_macro_kit::HandlerBuilder::for_trigger(kit_trigger, quote! { #function })?;
+    handler.crate_path(runtime_crate_path());
     handler.pattern(attr)?;
     Ok(handler.build())
 }

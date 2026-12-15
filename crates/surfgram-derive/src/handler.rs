@@ -121,6 +121,7 @@ pub(crate) fn handler_await(
     function: &ItemFn,
     call_args: &[TokenStream2],
 ) -> syn::Result<TokenStream2> {
+    let krate = crate::expand::runtime_crate_path();
     let name = &function.sig.ident;
     let output = match &function.sig.output {
         syn::ReturnType::Default => {
@@ -149,7 +150,7 @@ pub(crate) fn handler_await(
                             if let ::core::result::Result::Err(error) =
                                 #name( #(#call_args),* ).await
                             {
-                                ::surfgram::__private::tracing::error!(
+                                #krate::__private::tracing::error!(
                                     handler = %#name_str,
                                     error = %error,
                                     "handler failed"
