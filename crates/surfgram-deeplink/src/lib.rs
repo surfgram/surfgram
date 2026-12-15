@@ -1,23 +1,28 @@
 use std::fmt;
 
-/// Error returned when a deep link parameter is invalid.
+/// Error returned when a deep link value is invalid.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeepLinkError {
-    /// Parameter is empty.
+    /// Value is empty.
     Empty,
-    /// Parameter is longer than 64 characters.
+    /// Value is longer than 64 characters.
     TooLong,
-    /// Parameter contains unsupported characters.
+    /// Value contains unsupported characters.
     InvalidCharacter(char),
+    /// Value contains an unsupported admin permission name.
+    InvalidPermission(String),
 }
 
 impl fmt::Display for DeepLinkError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Empty => f.write_str("deep link parameter is empty"),
-            Self::TooLong => f.write_str("deep link parameter is longer than 64 characters"),
+            Self::Empty => f.write_str("deep link value is empty"),
+            Self::TooLong => f.write_str("deep link value is longer than 64 characters"),
             Self::InvalidCharacter(ch) => {
-                write!(f, "deep link parameter contains invalid character: {ch:?}")
+                write!(f, "deep link value contains invalid character: {ch:?}")
+            }
+            Self::InvalidPermission(name) => {
+                write!(f, "deep link admin permission is invalid: {name}")
             }
         }
     }
@@ -27,17 +32,42 @@ impl std::error::Error for DeepLinkError {}
 
 /// Validates a Telegram deep link parameter (`A-Z`, `a-z`, `0-9`, `_`, `-`, max 64 chars).
 pub fn validate_param(param: &str) -> Result<(), DeepLinkError> {
-    if param.is_empty() {
+    validate_component(param)
+}
+
+/// Validates a Telegram username/app short name component.
+pub fn validate_name(name: &str) -> Result<(), DeepLinkError> {
+    validate_component(name)
+}
+
+fn validate_component(value: &str) -> Result<(), DeepLinkError> {
+    if value.is_empty() {
         return Err(DeepLinkError::Empty);
     }
-    if param.len() > 64 {
+    if value.len() > 64 {
         return Err(DeepLinkError::TooLong);
     }
-    if let Some(ch) = param
+    if let Some(ch) = value
         .chars()
         .find(|ch| !(ch.is_ascii_alphanumeric() || *ch == '_' || *ch == '-'))
     {
         return Err(DeepLinkError::InvalidCharacter(ch));
+    }
+    Ok(())
+}
+
+fn validate_permissions(permissions: &str) -> Result<(), DeepLinkError> {
+    if permissions.is_empty() {
+        return Ok(());
+    }
+    for name in permissions.split('+') {
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
+        {
+            return Err(DeepLinkError::InvalidPermission(name.to_string()));
+        }
     }
     Ok(())
 }
@@ -88,42 +118,57 @@ impl DeepLink {
         Self { bot: username }
     }
 
+    fn bot_name(&self) -> Result<&str, DeepLinkError> {
+        validate_name(&self.bot)?;
+        Ok(&self.bot)
+    }
+
     /// `https://t.me/<bot>?start=<param>`
     pub fn start(&self, param: &str) -> Result<String, DeepLinkError> {
         validate_param(param)?;
-        Ok(format!("https://t.me/{}?start={param}", self.bot))
+        Ok(format!("https://t.me/{}?start={param}", self.bot_name()?))
     }
 
     /// `https://t.me/<bot>?startgroup=<param>`
     pub fn start_group(&self, param: &str) -> Result<String, DeepLinkError> {
         validate_param(param)?;
-        Ok(format!("https://t.me/{}?startgroup={param}", self.bot))
+        Ok(format!(
+            "https://t.me/{}?startgroup={param}",
+            self.bot_name()?
+        ))
     }
 
     /// `https://t.me/<bot>?startgroup&admin=<permissions>`
     ///
     /// Pass an empty string for no admin permissions.
-    pub fn start_group_admin(&self, permissions: &str) -> String {
+    pub fn start_group_admin(&self, permissions: &str) -> Result<String, DeepLinkError> {
         let permissions = permissions.trim();
+        validate_permissions(permissions)?;
+        let bot = self.bot_name()?;
         if permissions.is_empty() {
-            format!("https://t.me/{}?startgroup", self.bot)
+            Ok(format!("https://t.me/{bot}?startgroup"))
         } else {
-            format!("https://t.me/{}?startgroup&admin={permissions}", self.bot)
+            Ok(format!("https://t.me/{bot}?startgroup&admin={permissions}"))
         }
     }
 
     /// `https://t.me/<bot>?startapp=<param>`
     pub fn start_app(&self, param: &str) -> Result<String, DeepLinkError> {
         validate_param(param)?;
-        Ok(format!("https://t.me/{}?startapp={param}", self.bot))
+        Ok(format!(
+            "https://t.me/{}?startapp={param}",
+            self.bot_name()?
+        ))
     }
 
     /// `https://t.me/<bot>/<app>?startapp=<param>`
     pub fn start_app_link(&self, app: &str, param: &str) -> Result<String, DeepLinkError> {
+        validate_name(app)?;
         validate_param(param)?;
         Ok(format!(
             "https://t.me/{}/{}?startapp={param}",
-            self.bot, app
+            self.bot_name()?,
+            app
         ))
     }
 }

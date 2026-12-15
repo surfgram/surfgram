@@ -20,10 +20,13 @@ fn builds_group_and_app_links() {
         "https://t.me/mybot?startgroup=camp"
     );
     assert_eq!(
-        bot.start_group_admin("manage_chat+invite_users"),
+        bot.start_group_admin("manage_chat+invite_users").unwrap(),
         "https://t.me/mybot?startgroup&admin=manage_chat+invite_users"
     );
-    assert_eq!(bot.start_group_admin(""), "https://t.me/mybot?startgroup");
+    assert_eq!(
+        bot.start_group_admin("").unwrap(),
+        "https://t.me/mybot?startgroup"
+    );
     assert_eq!(
         bot.start_app("open").unwrap(),
         "https://t.me/mybot?startapp=open"
