@@ -65,10 +65,13 @@ impl Bot {
     /// Processes one update with the bot's runtime limits and waits for handlers.
     ///
     /// This is useful for tests and for custom webhook servers.
+    /// It uses a fresh dispatcher (so it does not share limits with other manual loops).
     pub async fn handle_update(&self, update: Update) -> bool {
         let dispatcher = Dispatcher::new(&self.config);
-        dispatcher.clone().spawn_update(update, self.clone()).await;
-        dispatcher.shutdown().await
+        let handle = dispatcher.clone().spawn_update(update, self.clone()).await;
+        let ok = handle.join().await;
+        let _ = dispatcher.shutdown().await;
+        ok
     }
 
     /// Returns a reusable dispatcher that applies this bot's runtime limits.
@@ -88,8 +91,7 @@ impl Bot {
     /// This uses a reusable per-bot dispatcher so runtime limits apply across calls.
     pub async fn dispatch(&self, update: Update) -> DispatchHandle {
         let dispatcher = self.dispatcher();
-        dispatcher.clone().spawn_update(update, self.clone()).await;
-        DispatchHandle::new(dispatcher)
+        dispatcher.spawn_update(update, self.clone()).await
     }
 
     pub fn with_proxy(self, proxy_url: impl AsRef<str>) -> Result<Self, Error> {

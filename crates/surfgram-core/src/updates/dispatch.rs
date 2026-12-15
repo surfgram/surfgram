@@ -153,6 +153,51 @@ fn panic_message(payload: &(dyn Any + Send)) -> &str {
     }
 }
 
+#[derive(Default)]
+struct UpdateTrackerInner {
+    pending: Mutex<usize>,
+    notify: Notify,
+}
+
+#[derive(Clone, Default)]
+struct UpdateTracker {
+    inner: Arc<UpdateTrackerInner>,
+}
+
+impl UpdateTracker {
+    fn start(&self) {
+        *lock(&self.inner.pending) += 1;
+    }
+
+    fn finish(&self) {
+        let mut pending = lock(&self.inner.pending);
+        *pending = pending.saturating_sub(1);
+        if *pending == 0 {
+            self.inner.notify.notify_waiters();
+        }
+    }
+
+    async fn wait(&self) {
+        loop {
+            let notified = self.inner.notify.notified();
+            if *lock(&self.inner.pending) == 0 {
+                return;
+            }
+            notified.await;
+        }
+    }
+}
+
+struct UpdateTaskGuard {
+    tracker: UpdateTracker,
+}
+
+impl Drop for UpdateTaskGuard {
+    fn drop(&mut self) {
+        self.tracker.finish();
+    }
+}
+
 /// Runs plugin update hooks, resolves handlers and spawns their futures with bounded concurrency.
 pub struct Dispatcher {
     update_slots: Option<Arc<Semaphore>>,
@@ -176,12 +221,18 @@ impl Dispatcher {
     }
 
     /// Acquires an update slot, applying backpressure when the limit is reached.
-    pub async fn spawn_update(self: &Arc<Self>, update: Update, bot: Bot) {
+    pub async fn spawn_update(self: &Arc<Self>, update: Update, bot: Bot) -> DispatchHandle {
         let permit = match self.acquire_update().await {
             Some(permit) => permit,
-            None => return,
+            None => {
+                let tracker = UpdateTracker::default();
+                return DispatchHandle {
+                    tracker,
+                    timeout: self.shutdown_timeout,
+                };
+            }
         };
-        self.spawn_with_permit(update, bot, permit);
+        self.spawn_with_permit(update, bot, permit)
     }
 
     /// Tries to reserve an update slot. Returns `false` when the dispatcher is full.
@@ -196,7 +247,7 @@ impl Dispatcher {
             },
             None => None,
         };
-        self.spawn_with_permit(update, bot, permit);
+        let _ = self.spawn_with_permit(update, bot, permit);
         true
     }
 
@@ -212,22 +263,41 @@ impl Dispatcher {
         update: Update,
         bot: Bot,
         permit: Option<OwnedSemaphorePermit>,
-    ) {
+    ) -> DispatchHandle {
         let dispatcher = self.clone();
         let update_id = update.update_id;
         let span = tracing::info_span!("update", update_id);
+        let tracker = UpdateTracker::default();
+        let task_tracker = tracker.clone();
+        task_tracker.start();
+        let process_tracker = tracker.clone();
         self.tasks.spawn(
             async move {
+                let _guard = UpdateTaskGuard {
+                    tracker: task_tracker,
+                };
                 let _permit = permit;
                 let transport = bot.api.transport.clone();
-                crate::runtime::scope_transport(transport, dispatcher.process_update(update, bot))
-                    .await;
+                crate::runtime::scope_transport(
+                    transport,
+                    dispatcher.process_update(update, bot, process_tracker),
+                )
+                .await;
             }
             .instrument(span),
         );
+        DispatchHandle {
+            tracker,
+            timeout: self.shutdown_timeout,
+        }
     }
 
-    async fn process_update(self: &Arc<Self>, update: Update, bot: Bot) {
+    async fn process_update(
+        self: &Arc<Self>,
+        update: Update,
+        bot: Bot,
+        update_tracker: UpdateTracker,
+    ) {
         let Ok(value) = serde_json::to_value(&update) else {
             return;
         };
@@ -245,7 +315,7 @@ impl Dispatcher {
 
         let ctx = Arc::new(ctx);
 
-        dispatch_plugin_handlers(self, ctx.clone()).await;
+        dispatch_plugin_handlers(self, ctx.clone(), update_tracker.clone()).await;
 
         let mut best: BestHandlers = HashMap::new();
 
@@ -287,8 +357,13 @@ impl Dispatcher {
                 };
                 let span = tracing::info_span!("handler", name);
                 let transport = bot.api.transport.clone();
+                let task_tracker = update_tracker.clone();
+                task_tracker.start();
                 self.tasks.spawn(
                     async move {
+                        let _guard = UpdateTaskGuard {
+                            tracker: task_tracker,
+                        };
                         let _permit = permit;
                         crate::runtime::scope_transport(transport, future).await;
                     }
@@ -310,27 +385,31 @@ impl Dispatcher {
 
 /// Handle returned by [`Bot::handle_update`].
 pub struct DispatchHandle {
-    dispatcher: Arc<Dispatcher>,
+    tracker: UpdateTracker,
+    timeout: Duration,
 }
 
 impl DispatchHandle {
-    pub(crate) fn new(dispatcher: Arc<Dispatcher>) -> Self {
-        Self { dispatcher }
-    }
-
     /// Waits for the update and every handler it spawned.
     pub async fn join(self) -> bool {
-        self.dispatcher.shutdown().await
+        let timeout = self.timeout;
+        self.join_with_timeout(timeout).await
     }
 
     /// Waits with a custom timeout instead of the bot's configured shutdown timeout.
     pub async fn join_with_timeout(self, timeout: Duration) -> bool {
-        self.dispatcher.tasks.shutdown(timeout).await
+        tokio::time::timeout(timeout, self.tracker.wait())
+            .await
+            .is_ok()
     }
 }
 
 /// Runs matcher-registered plugin handlers; only those of the highest priority run.
-async fn dispatch_plugin_handlers(dispatcher: &Arc<Dispatcher>, ctx: Arc<Context>) {
+async fn dispatch_plugin_handlers(
+    dispatcher: &Arc<Dispatcher>,
+    ctx: Arc<Context>,
+    update_tracker: UpdateTracker,
+) {
     let mut matched: Vec<(u8, &'static str, HandlerFuture)> = Vec::new();
     for handler in crate::plugin::handlers() {
         if let Some(future) = (handler.matcher)(ctx.clone()).await {
@@ -356,8 +435,13 @@ async fn dispatch_plugin_handlers(dispatcher: &Arc<Dispatcher>, ctx: Arc<Context
         };
         let span = tracing::info_span!("handler", name);
         let transport = ctx.bot().api.transport.clone();
+        let task_tracker = update_tracker.clone();
+        task_tracker.start();
         dispatcher.tasks.spawn(
             async move {
+                let _guard = UpdateTaskGuard {
+                    tracker: task_tracker,
+                };
                 let _permit = permit;
                 crate::runtime::scope_transport(transport, future).await;
             }
