@@ -77,8 +77,10 @@ impl From<Entity> for InputMessageEntity {
                 InputMessageEntityType::TextLink
             }
             EntityKind::TextMention { user_id } => {
-                let mut user = crate::types::User::default();
-                user.id = user_id;
+                let user = crate::types::User {
+                    id: user_id,
+                    ..Default::default()
+                };
                 converted.user = Some(Box::new(user));
                 InputMessageEntityType::TextMention
             }

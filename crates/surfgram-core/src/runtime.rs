@@ -248,7 +248,7 @@ pub fn default_transport() -> Option<Arc<dyn Transport>> {
     DEFAULT.read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Runs ut with 	ransport as the task-local default transport.
+/// Runs `fut` with `transport` as the task-local default transport.
 pub async fn scope_transport<T>(transport: Arc<dyn Transport>, fut: impl Future<Output = T>) -> T {
     CURRENT_TRANSPORT.scope(transport, fut).await
 }
