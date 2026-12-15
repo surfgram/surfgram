@@ -94,10 +94,15 @@ fn conversation(update: &Update) -> Option<(Option<i64>, Option<i64>)> {
         .as_object()?
         .iter()
         .find(|(name, _)| name.as_str() != "update_id")?;
-    let user = body.pointer("/from/id").and_then(|v| v.as_i64());
+    let user = body
+        .pointer("/from/id")
+        .or_else(|| body.pointer("/user/id"))
+        .and_then(|v| v.as_i64());
     let chat = body
         .pointer("/chat/id")
         .or_else(|| body.pointer("/message/chat/id"))
+        .or_else(|| body.pointer("/voter_chat/id"))
+        .or_else(|| body.pointer("/user_chat_id"))
         .and_then(|v| v.as_i64());
     Some((chat, user))
 }
@@ -605,7 +610,7 @@ if ARGV[1] == '0' then
   if cur ~= false then return redis.error_reply('fsm state changed concurrently') end
 else
   if cur == false then return redis.error_reply('fsm state changed concurrently') end
-  if cjson.encode(cjson.decode(cur)) ~= cjson.encode(cjson.decode(ARGV[2])) then
+  if cur ~= ARGV[2] then
     return redis.error_reply('fsm state changed concurrently')
   end
 end
