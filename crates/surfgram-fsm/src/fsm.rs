@@ -454,6 +454,7 @@ impl FsmStorage for RedisStorage {
 }
 
 type KeyLock = Arc<tokio::sync::Mutex<()>>;
+type KeyGuard = tokio::sync::OwnedMutexGuard<()>;
 
 /// What the plugin stores in the bot's extensions.
 struct Config {
@@ -461,11 +462,13 @@ struct Config {
     scope: Scope,
     namespace: Option<String>,
     locks: Mutex<HashMap<(Key, TypeId), KeyLock>>,
+    names: Mutex<HashMap<&'static str, &'static str>>,
 }
 
 impl Config {
     fn lock_for(&self, key: Key, state: TypeId) -> KeyLock {
         let mut locks = self.locks.lock().unwrap_or_else(|e| e.into_inner());
+        locks.retain(|_, v| Arc::strong_count(v) > 1);
         locks
             .entry((key, state))
             .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
@@ -473,9 +476,18 @@ impl Config {
     }
 
     fn state_name<S: Fsm>(&self) -> &'static str {
+        let base = S::state_name();
         match &self.namespace {
-            Some(ns) if !ns.is_empty() => leak_name(format!("{ns}:{}", S::state_name())),
-            _ => S::state_name(),
+            Some(ns) if !ns.is_empty() => {
+                let mut names = self.names.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(name) = names.get(base) {
+                    return name;
+                }
+                let leaked = leak_name(format!("{ns}:{base}"));
+                names.insert(base, leaked);
+                leaked
+            }
+            _ => base,
         }
     }
 }
@@ -487,6 +499,7 @@ impl Default for Config {
             scope: Scope::default(),
             namespace: None,
             locks: Mutex::new(HashMap::new()),
+            names: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -562,6 +575,7 @@ impl Plugin for FsmPlugin {
             scope: self.scope,
             namespace: self.namespace.clone(),
             locks: Mutex::new(HashMap::new()),
+            names: Mutex::new(HashMap::new()),
         });
     }
 
@@ -576,14 +590,28 @@ pub struct Flow<S: Fsm> {
     storage: Arc<dyn FsmStorage>,
     key: Key,
     name: &'static str,
-    lock: KeyLock,
+    _guard: KeyGuard,
     current: Option<Arc<S>>,
+    load_error: Option<String>,
 }
 
 impl<S: Fsm> Flow<S> {
     /// The state as it was when the update arrived; `None` if there is none yet.
     pub fn state(&self) -> Option<&S> {
         self.current.as_deref()
+    }
+
+    /// Returns storage load error, if reading state failed.
+    pub fn load_error(&self) -> Option<&str> {
+        self.load_error.as_deref()
+    }
+
+    /// Returns state or load error.
+    pub fn try_state(&self) -> Result<Option<&S>, &str> {
+        if let Some(err) = &self.load_error {
+            return Err(err.as_str());
+        }
+        Ok(self.current.as_deref())
     }
 
     /// An owned copy of [`state`](Self::state).
@@ -600,7 +628,6 @@ impl<S: Fsm> Flow<S> {
 
     /// Persists a new state and returns storage errors.
     pub async fn try_set(&self, state: S) -> Result<(), String> {
-        let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
             let value = state
                 .to_json()
@@ -622,7 +649,6 @@ impl<S: Fsm> Flow<S> {
 
     /// Leaves the state machine and returns storage errors.
     pub async fn try_clear(&self) -> Result<(), String> {
-        let _guard = self.lock.lock().await;
         if self.storage.uses_json() {
             self.storage.clear_json(self.key, self.name).await
         } else {
@@ -638,25 +664,23 @@ impl<S: Fsm> FromContext for Flow<S> {
             let key = config.scope.key(ctx.update())?;
             let name = config.state_name::<S>();
             let lock = config.lock_for(key, TypeId::of::<S>());
-            let current = {
-                let _guard = lock.lock().await;
-                if config.storage.uses_json() {
-                    match config.storage.get_json(key, name).await {
-                        Ok(Some(value)) => S::from_json(value).map(Arc::new),
-                        Ok(None) => None,
-                        Err(err) => {
-                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
-                            None
-                        }
+            let guard = lock.lock_owned().await;
+            let (current, load_error) = if config.storage.uses_json() {
+                match config.storage.get_json(key, name).await {
+                    Ok(Some(value)) => (S::from_json(value).map(Arc::new), None),
+                    Ok(None) => (None, None),
+                    Err(err) => {
+                        tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                        (None, Some(err))
                     }
-                } else {
-                    match config.storage.get(key, TypeId::of::<S>()).await {
-                        Ok(Some(state)) => state.downcast::<S>().ok(),
-                        Ok(None) => None,
-                        Err(err) => {
-                            tracing::warn!(error = %err, state = name, "failed to load fsm state");
-                            None
-                        }
+                }
+            } else {
+                match config.storage.get(key, TypeId::of::<S>()).await {
+                    Ok(Some(state)) => (state.downcast::<S>().ok(), None),
+                    Ok(None) => (None, None),
+                    Err(err) => {
+                        tracing::warn!(error = %err, state = name, "failed to load fsm state");
+                        (None, Some(err))
                     }
                 }
             };
@@ -664,8 +688,9 @@ impl<S: Fsm> FromContext for Flow<S> {
                 storage: config.storage.clone(),
                 key,
                 name,
-                lock,
+                _guard: guard,
                 current,
+                load_error,
             })
         })
     }
