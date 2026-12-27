@@ -5,10 +5,14 @@ on:
     branches: [rust]
   workflow_dispatch:
     inputs:
-      publish_only:
-        description: "Skip version bump and only publish current versions"
+      bump:
+        description: "Bump patch version before publish"
         type: boolean
         default: false
+      publish_only:
+        description: "Skip version bump and only publish current versions (deprecated, use bump=false)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -54,14 +58,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Configure git
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bump && !inputs.publish_only }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Bump patch version
         id: bump
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bump && !inputs.publish_only }}
         shell: bash
         run: |
           set -euo pipefail
@@ -98,7 +102,7 @@ jobs:
           echo "Bumped $old -> $new"
 
       - name: Commit and push
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.publish_only) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bump && !inputs.publish_only }}
         shell: bash
         run: |
           set -euo pipefail
