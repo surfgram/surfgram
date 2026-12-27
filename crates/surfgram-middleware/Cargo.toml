@@ -17,5 +17,5 @@ surfgram-middleware-derive = { path = "../surfgram-middleware-derive", version =
 inventory = "0.3"
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", version = "0.2.3", features = ["middleware", "testing"] }
+surfgram = { path = "../surfgram", features = ["middleware", "testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

@@ -28,5 +28,5 @@ redis-storage = ["dep:redis"]
 sqlite-storage = ["dep:rusqlite"]
 
 [dev-dependencies]
-surfgram = { path = "../surfgram", version = "0.2.3", features = ["fsm", "testing"] }
+surfgram = { path = "../surfgram", features = ["fsm", "testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
